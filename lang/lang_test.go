@@ -496,7 +496,7 @@ func TestMCP(t *testing.T) {
 		t.Errorf("only: %v", v)
 	}
 	eval(t, in, `
-greeter = agent(tools=[svc])
+greeter = agent(tools=[svc], approver=lambda req: req.tool == "greet-user")
 `)
 	if v := eval(t, in, `greeter('call greet-user {"name": "bob"}')`); v != "tool said: hello bob" {
 		t.Errorf("agent via mcp: %v", v)

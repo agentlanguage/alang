@@ -142,6 +142,10 @@ func (s *MCPServer) addTool(t *mcp.Tool) {
 		Name:        sanitizeToolName(t.Name),
 		Description: t.Description,
 		Schema:      schema,
+		Effect:      EffectExternal,
+	}
+	if t.Annotations != nil && t.Annotations.ReadOnlyHint {
+		tool.Effect = EffectRead
 	}
 	tool.Fn = &Builtin{Name: s.Name + "." + t.Name, Fn: func(ctx context.Context, args []Value, kw *Dict) (Value, error) {
 		input := map[string]any{}

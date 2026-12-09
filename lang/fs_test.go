@@ -116,7 +116,7 @@ func TestFSAgent(t *testing.T) {
 	in.LLM = fakeLLM(&log, &mu)
 	eval(t, in, `
 reader = agent(tools=[fs(dir)])
-editor = agent(tools=[fs(dir, write=True).only("edit_file")])
+editor = agent(tools=[fs(dir, write=True).only("edit_file")], permissions="accept_edits")
 `)
 	if v := eval(t, in, `reader('call grep {"pattern": "TODO", "glob": "*.go"}')`); !strings.Contains(Str(v), "src/main.go:4: // TODO: work") {
 		t.Errorf("grep via agent: %v", v)

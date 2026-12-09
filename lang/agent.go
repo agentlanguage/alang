@@ -30,6 +30,7 @@ type Tool struct {
 	Description string
 	Schema      map[string]any
 	Fn          Callable
+	Effect      string                        // "", or EffectRead, EffectEdit, ... (permission.go)
 	copyWith    func(kw *Dict) (Value, error) // configures a copy, as t.copy(...)
 }
 
@@ -154,7 +155,10 @@ func sanitizeToolName(s string) string {
 }
 
 // collectTools flattens tool-like values into model tools.
-func (in *Interp) collectTools(v Value, out *[]llm.Tool, seen map[string]bool) error {
+// collectTools turns v (a tool, toolset, function, agent, swarm or a list
+// of them) into model tools. With an agent, tool calls are checked against
+// its permissions; without one, the tools are only validated.
+func (in *Interp) collectTools(v Value, out *[]llm.Tool, seen map[string]bool, a *Agent) error {
 	add := func(t llm.Tool) error {
 		if seen[t.Name] {
 			return fmt.Errorf("duplicate tool name %q", t.Name)
@@ -168,34 +172,37 @@ func (in *Interp) collectTools(v Value, out *[]llm.Tool, seen map[string]bool) e
 		return nil
 	case *List:
 		for _, e := range v.Elems {
-			if err := in.collectTools(e, out, seen); err != nil {
+			if err := in.collectTools(e, out, seen, a); err != nil {
 				return err
 			}
 		}
 		return nil
 	case interface{ toolList() []*Tool }: // toolsets and MCP servers
 		for _, t := range v.toolList() {
-			if err := in.collectTools(t, out, seen); err != nil {
+			if err := in.collectTools(t, out, seen, a); err != nil {
 				return err
 			}
 		}
 		return nil
 	case *Tool:
 		t := v
-		return add(llm.Tool{Name: t.Name, Description: t.Description, Schema: t.Schema,
-			Run: func(ctx context.Context, input json.RawMessage) (string, error) {
-				kw, err := decodeArgs(input)
-				if err != nil {
-					return "", err
-				}
-				res, err := t.Fn.Call(ctx, nil, kw)
-				if err != nil {
-					return "", err
-				}
-				return toolOutput(res), nil
-			}})
+		run := func(ctx context.Context, input json.RawMessage) (string, error) {
+			kw, err := decodeArgs(input)
+			if err != nil {
+				return "", err
+			}
+			res, err := t.Fn.Call(ctx, nil, kw)
+			if err != nil {
+				return "", err
+			}
+			return toolOutput(res), nil
+		}
+		if a != nil {
+			run = a.guard(t, run)
+		}
+		return add(llm.Tool{Name: t.Name, Description: t.Description, Schema: t.Schema, Run: run})
 	case *Function:
-		return in.collectTools(toolFromFunction(v, "", ""), out, seen)
+		return in.collectTools(toolFromFunction(v, "", ""), out, seen, a)
 	case *Agent, *Swarm:
 		name, desc := "", ""
 		if a, ok := v.(*Agent); ok {
@@ -274,6 +281,8 @@ type Agent struct {
 	MaxTurns     int
 	MaxTokens    int64
 	Effort       string
+	Permissions  string // PermAsk, PermAcceptEdits or PermBypass
+	Approver     Value  // callable deciding permission requests, or nil
 
 	named atomic.Bool // set once Name is given or inferred
 	mu    sync.Mutex
@@ -304,17 +313,18 @@ func (s *Swarm) autoName(name string) {
 
 var agentFields = map[string]bool{
 	"name": true, "description": true, "model": true, "instructions": true, "tools": true,
-	"max_turns": true, "max_tokens": true, "effort": true,
+	"max_turns": true, "max_tokens": true, "effort": true, "permissions": true, "approver": true,
 }
 
 // runs numbers agent runs for Event.Run.
 var runs atomic.Int64
 
 func (in *Interp) newAgent(kw *Dict, base *Agent) (*Agent, error) {
-	a := &Agent{in: in, Name: "agent", Model: in.Model, MaxTurns: 20, MaxTokens: 16000}
+	a := &Agent{in: in, Name: "agent", Model: in.Model, MaxTurns: 20, MaxTokens: 16000, Permissions: PermAsk}
 	if base != nil {
 		a = &Agent{in: in, Name: base.Name, Description: base.Description, Model: base.Model,
-			Instructions: base.Instructions, Tools: base.Tools, MaxTurns: base.MaxTurns, MaxTokens: base.MaxTokens, Effort: base.Effort}
+			Instructions: base.Instructions, Tools: base.Tools, MaxTurns: base.MaxTurns, MaxTokens: base.MaxTokens, Effort: base.Effort,
+			Permissions: base.Permissions, Approver: base.Approver}
 	}
 	if kw == nil {
 		return a, nil
@@ -345,6 +355,15 @@ func (in *Interp) newAgent(kw *Dict, base *Agent) (*Agent, error) {
 			a.MaxTurns = int(n)
 		case "max_tokens":
 			a.MaxTokens, err = asInt(v, k)
+		case "permissions":
+			if a.Permissions, err = asString(v, k); err == nil {
+				err = validPermissions(in, a.Permissions)
+			}
+		case "approver":
+			if _, ok := v.(Callable); v != nil && !ok {
+				err = fmt.Errorf("approver must be a function, got %s", typeName(v))
+			}
+			a.Approver = v
 		}
 		if err != nil {
 			return nil, fmt.Errorf("agent: %v", err)
@@ -352,7 +371,7 @@ func (in *Interp) newAgent(kw *Dict, base *Agent) (*Agent, error) {
 	}
 	// validate tools early so mistakes surface at definition time
 	var tools []llm.Tool
-	if err := in.collectTools(a.Tools, &tools, map[string]bool{}); err != nil {
+	if err := in.collectTools(a.Tools, &tools, map[string]bool{}, nil); err != nil {
 		return nil, fmt.Errorf("agent %s: %v", a.Name, err)
 	}
 	return a, nil
@@ -420,7 +439,7 @@ func (a *Agent) run(ctx context.Context, prompt string, state any) (*llm.Result,
 		return nil, err
 	}
 	var tools []llm.Tool
-	if err := in.collectTools(a.Tools, &tools, map[string]bool{}); err != nil {
+	if err := in.collectTools(a.Tools, &tools, map[string]bool{}, a); err != nil {
 		return nil, fmt.Errorf("agent %s: %v", a.Name, err)
 	}
 	req := llm.Request{
@@ -489,6 +508,10 @@ func (a *Agent) Attr(name string) (Value, bool) {
 		return a.MaxTokens, true
 	case "effort":
 		return a.Effort, true
+	case "permissions":
+		return a.Permissions, true
+	case "approver":
+		return a.Approver, true
 	case "history":
 		a.mu.Lock()
 		defer a.mu.Unlock()

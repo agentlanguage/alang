@@ -703,16 +703,11 @@ func (in *Interp) installBuiltins() {
 			return nil, ctx.Err()
 		}
 	})
-	stdin := bufio.NewReader(os.Stdin)
 	in.def("input", func(_ context.Context, args []Value, kw *Dict) (Value, error) {
 		if len(args) > 0 {
 			fmt.Fprint(in.Out, Str(args[0]))
 		}
-		line, err := stdin.ReadString('\n')
-		if err != nil && line == "" {
-			return nil, err
-		}
-		return strings.TrimRight(line, "\r\n"), nil
+		return ReadLine()
 	})
 	in.def("error", func(_ context.Context, args []Value, kw *Dict) (Value, error) {
 		parts := make([]string, len(args))
@@ -1174,4 +1169,17 @@ func (t *headerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 
 func headerClient(headers map[string]string) *http.Client {
 	return &http.Client{Transport: &headerTransport{headers: headers, base: http.DefaultTransport}}
+}
+
+// stdin is shared by input() and hosts that ask the user questions (such
+// as the CLI's permission prompts), so that neither loses buffered input.
+var stdin = bufio.NewReader(os.Stdin)
+
+// ReadLine reads a line from standard input, without the line ending.
+func ReadLine() (string, error) {
+	line, err := stdin.ReadString('\n')
+	if err != nil && line == "" {
+		return "", err
+	}
+	return strings.TrimRight(line, "\r\n"), nil
 }

@@ -7,7 +7,9 @@
 # Paths outside root (including via .. or symlinks) are rejected.
 #
 # bash runs a shell command and returns its output (with the exit status
-# when it isn't 0). It is not confined: only give it to agents you trust.
+# when it isn't 0). It is not confined, so an agent asks on the terminal
+# before each command it runs and each file it writes; see the scribe and
+# tester below.
 
 repo = fs(".")
 print([t.name for t in repo.tools])
@@ -50,21 +52,30 @@ explorer = agent(
     tools=[repo],
 )
 
+# writing files in the scratch folder doesn't ask
 scribe = agent(
     instructions="You write concise Markdown documentation files.",
     tools=[
         repo.only("read_file", "find_files"),
         scratch.only("write_file"),
     ],
+    permissions="accept_edits",
 )
 
-# a tester that can run commands (bash is unconfined; see above)
+# a tester that can run commands. Its approver allows go test and denies
+# anything else, with a reason the agent sees.
+def only_go_test(req):
+    if req.input.command.startswith("go test"):
+        return True
+    return {"allow": False, "message": "You may only run go test."}
+
 tester = agent(
     instructions="You run the Go tests and summarize failures in one short paragraph.",
     tools=[
         bash.copy(timeout=300),
         repo.only("read_file", "grep"),
     ],
+    approver=only_go_test,
 )
 
 if env("ANTHROPIC_API_KEY"):

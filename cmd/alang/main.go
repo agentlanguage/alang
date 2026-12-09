@@ -3,6 +3,9 @@
 //	alang            start the REPL
 //	alang dir        run a program: every .al file in dir
 //	alang file.al    the same, for the folder that holds file.al
+//
+// Agents ask on the terminal before tool calls that need approval. The
+// --allow-bypass flag lets agents use permissions="bypass".
 package main
 
 import (
@@ -56,15 +59,30 @@ func main() {
 			trace(e)
 		}
 	}
+	in.Approve = terminalApprover()
 	defer in.Close()
 
-	if len(os.Args) > 1 {
-		if os.Args[1] == "-h" || os.Args[1] == "--help" {
-			fmt.Print("usage: alang [folder | file.al]\n\nA program is a folder: every .al file in it runs as one unit.\n\n" + help)
+	var args []string
+	for _, a := range os.Args[1:] {
+		switch a {
+		case "-h", "--help":
+			fmt.Print(usage + help)
 			return
+		case "--allow-bypass":
+			in.AllowBypass = true
+		default:
+			if strings.HasPrefix(a, "-") {
+				fatal(fmt.Errorf("unknown flag %s\n\n%s", a, usage))
+			}
+			args = append(args, a)
 		}
+	}
+	if len(args) > 1 {
+		fatal(fmt.Errorf("expected one folder or file\n\n%s", usage))
+	}
+	if len(args) == 1 {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-		err := in.Run(ctx, os.Args[1])
+		err := in.Run(ctx, args[0])
 		stop()
 		var exit *lang.ExitError
 		switch {
@@ -83,6 +101,15 @@ func main() {
 	}
 }
 
+const usage = `usage: alang [--allow-bypass] [folder | file.al]
+
+A program is a folder: every .al file in it runs as one unit.
+
+  --allow-bypass   let agents use permissions="bypass", which skips
+                   approval for every tool call
+
+`
+
 func fatal(err error) {
 	fmt.Fprintln(os.Stderr, "error:", err)
 	os.Exit(1)
@@ -99,6 +126,8 @@ func trace(e lang.Event) {
 		}
 	case llm.EventText:
 		fmt.Fprintf(os.Stderr, "%s  ↳ %s: %s%s\n", dim, e.Agent, clip(e.Output, 160), reset)
+	case lang.EventPermission:
+		fmt.Fprintf(os.Stderr, "%s  ↳ %s: %s %s%s\n", dim, e.Agent, e.Tool, e.Output, reset)
 	}
 }
 

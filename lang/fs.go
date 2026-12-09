@@ -87,6 +87,12 @@ func (in *Interp) newFS(args []Value, kw *Dict) (*Toolset, error) {
 			{Name: "replace_all", Type: "boolean", Description: "replace every occurrence"},
 		}, f.editFile), "")
 	}
+	for _, t := range ts.tools {
+		t.Effect = EffectRead
+		if t.Name == "write_file" || t.Name == "edit_file" {
+			t.Effect = EffectEdit
+		}
+	}
 	return ts, nil
 }
 

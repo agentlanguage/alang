@@ -92,6 +92,75 @@ answer from the results. Tools can also come from `fs(".")` (files),
 `bash` (shell commands) and `mcp(...)` (MCP servers), and an agent can be a
 tool of another agent.
 
+## Permissions
+
+An agent asks before it makes a tool call that changes something. Reading
+files never asks, and neither do your own `@tool` functions. Writing files,
+running `bash` and calling MCP tools that aren't marked read-only do ask.
+By default the question comes up in the terminal:
+
+```python
+fixer = agent(
+    instructions="Make the failing test pass.",
+    tools=[fs(".", write=True), bash],
+)
+
+fixer("go test ./... fails in parser_test.go; fix it.")
+```
+
+```
+fixer wants to use bash (exec):
+  {"command": "go test ./..."}
+Allow? [y]es, [n]o, [a]lways for bash:
+```
+
+`a` allows that tool for the rest of the session. A denied call doesn't run,
+and the agent is told it was denied, so it can try something else. With no
+terminal (in CI, or with input piped in), such calls are denied.
+
+`permissions=` changes what needs approval:
+
+| `permissions` | Asks before |
+|---|---|
+| `"ask"` (default) | file edits, `bash`, MCP tools that aren't read-only |
+| `"accept_edits"` | `bash` and MCP tools; file edits inside the `fs` folder just happen |
+| `"bypass"` | nothing; only allowed when you run `alang --allow-bypass` |
+
+`bypass` needs the flag so that a program, perhaps written by a coding
+agent, can't switch approval off by itself. The person running it decides.
+
+**Ask a person in your own words.** `approver=` takes a function that gets
+the request (a unique `id`, plus `agent`, `tool`, `effect` and `input`) and
+returns `True` or `False`. It can prompt with `input()`:
+
+```python
+def ask(req):
+    print(f"{req.agent} wants to run: {req.input.command}")
+    return input("Run it? [y/N] ") == "y"
+
+ops = agent(tools=[bash], approver=ask)
+```
+
+**Let a model screen first, and escalate to a person.** Approvers are plain
+functions, so they can call agents too:
+
+```python
+guard = agent(
+    instructions="You review shell commands. Reply SAFE or UNSAFE and nothing else.",
+)
+
+def screened(req):
+    verdict = guard(req.input.command)
+    if "UNSAFE" not in verdict:
+        return True
+    return input(f"guard flagged {repr(req.input.command)}. Run anyway? [y/N] ") == "y"
+
+ops = agent(tools=[bash], approver=screened)
+```
+
+Every decision shows up in the trace, so you can see what was allowed and
+what was denied.
+
 ## Composing agents
 
 Agents, swarms and functions are all values that take a prompt and return
@@ -415,7 +484,8 @@ fixer = agent(tools=[fs(".", write=True), bash])
 
 `fs` gives an agent tools to read, search and (with `write=True`) edit files,
 without letting it reach outside the folder you choose. `bash` runs shell
-commands. It has no such limits, so only give it to agents you trust.
+commands. It has no such limits, so by default an agent asks before every
+command and every file edit (see [Permissions](#permissions)).
 
 ### MCP
 
@@ -550,13 +620,13 @@ it, such as Antigravity. See [editors/vscode](editors/vscode/README.md).
   `input()` with no terminal could suspend until someone answers. Spawned
   tasks need log keys that don't depend on timing, and a resume should notice
   when the code has changed since the log was written.
-* **Human in the loop.** Let an agent pause for a person: an `ask_human`
-  tool it can call when it needs a clarification or a decision, and an
-  `approve=` setting on tools (for example `bash` or `fs(write=True)`) so
-  that each call waits for a person to allow, edit or reject it. Answers
-  would come from the terminal in the CLI and from a prompt in the
-  playground, and with suspend and resume a run could wait hours for a
-  reply without staying open.
+* **More human in the loop.** Agents already ask before risky tool calls
+  (see [Permissions](#permissions)). Still to do: an `ask_human` tool an
+  agent can call when it needs a clarification or a decision, letting a
+  person edit a call's input before allowing it, allow and deny rules (such
+  as `bash(go test *)`), a policy file that only the person running the
+  program controls, and Allow/Deny buttons in the playground. With suspend
+  and resume, a run could wait hours for a reply without staying open.
 
 ## What you can and can't build today
 

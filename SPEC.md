@@ -709,6 +709,8 @@ The agent settings are:
 | `max_turns` | int | `20` | maximum model calls in one run's tool loop |
 | `max_tokens` | int | `16000` | maximum output tokens per model call |
 | `effort` | str | `""` | `low`, `medium`, `high`, `xhigh` or `max` |
+| `permissions` | str | `"ask"` | which tool calls need approval: `ask`, `accept_edits` or `bypass` (§10.4) |
+| `approver` | function | none | decides tool calls that need approval (§10.4) |
 
 An unknown field is an error. Tools are collected and validated when the
 agent is created, so a bad tool or a duplicate tool name fails at definition
@@ -741,7 +743,7 @@ Agent attributes:
 
 | Attribute | Meaning |
 |---|---|
-| `name`, `description`, `model`, `instructions`, `tools`, `max_turns`, `max_tokens`, `effort` | the fields |
+| `name`, `description`, `model`, `instructions`, `tools`, `max_turns`, `max_tokens`, `effort`, `permissions`, `approver` | the fields |
 | `run(...)` | the same as calling the agent |
 | `chat(...)` | runs the task on top of the agent's conversation and keeps the result: a stateful, multi-turn session |
 | `history` | the chat transcript, as a list of `{"role": ..., "content": ...}` |
@@ -766,7 +768,61 @@ contributes tools as follows:
 
 Two tools with the same name in one agent are an error.
 
-### 10.4 One-shot completions
+### 10.4 Permissions
+
+Some tool calls change the world, so an agent asks before making them.
+Every tool has an effect:
+
+| Effect | Tools |
+|---|---|
+| none | tools written in alang (`@tool`, functions), and agents and swarms used as tools |
+| `read` | `fs` tools that read: `read_file`, `list_dir`, `find_files`, `grep`; MCP tools the server marks read-only (`readOnlyHint`) |
+| `edit` | `fs` tools that write: `write_file`, `edit_file` |
+| `exec` | `bash` |
+| `external` | other MCP tools |
+
+The agent's `permissions` decide which calls need approval:
+
+| Mode | Needs approval |
+|---|---|
+| `ask` (default) | `edit`, `exec` and `external` calls |
+| `accept_edits` | `exec` and `external` calls |
+| `bypass` | nothing. Creating such an agent is an error unless the interpreter allows it (the CLI's `--allow-bypass`, §16.1) |
+
+Only calls the model makes are checked. A program calling a tool directly,
+as in `bash("ls")`, is not asked: the program's own code is trusted.
+
+A call that needs approval waits while an approver decides. The approver is
+the agent's `approver`, or else the host's: the CLI asks on the terminal
+(§16.1). If there is neither, the call is denied. The approver is called
+with a request dict:
+
+| Key | Value |
+|---|---|
+| `id` | a random UUID that identifies this request, such as `"3f2b8c1e-9a4d-4e7f-b6a0-1c2d3e4f5a6b"` |
+| `agent` | the agent's name |
+| `tool` | the tool's name |
+| `effect` | the tool's effect |
+| `input` | the arguments, as a dict |
+
+It returns `True` to allow the call, `False` to deny it, or a dict
+`{"allow": bool, "message": str}` to deny it with a reason. A denied call
+does not run; the model gets a failed tool result, `permission denied:
+REASON`, and can adapt. If the approver raises an error or returns
+anything else, the call is denied and the model sees the error. Each
+decision is traced as a `permission` event that carries the request's
+`id`.
+
+```python
+def review(req):
+    if "rm " in req.input.command:
+        return {"allow": False, "message": "Don't delete files."}
+    return True
+
+fixer = agent(tools=[fs(".", write=True), bash], permissions="accept_edits", approver=review)
+```
+
+### 10.5 One-shot completions
 
 `llm(prompt, instructions="", model=default)` makes a single model call without
 tools and returns the text.
@@ -1095,6 +1151,16 @@ unit (§5.4). `alang FILE.al` runs the folder that contains the file. It
 exits with status 0 on
 success, 1 on an error, or the code given to `exit()`. MCP connections and
 background tasks are closed on exit.
+
+When an agent without its own approver makes a tool call that needs
+approval (§10.4), the CLI shows the request and asks `[y]es, [n]o, [a]lways`.
+`a` allows that tool for that agent for the rest of the session. Requests
+from concurrent agents are asked one at a time. When standard input is not a
+terminal, such calls are denied.
+
+`--allow-bypass` lets agents use `permissions="bypass"`. The flag is given
+by the person running the program, so a program cannot turn off approval by
+itself.
 
 ### 16.2 REPL
 

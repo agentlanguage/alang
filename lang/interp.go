@@ -65,8 +65,9 @@ type Attrs interface {
 
 // Event describes something an agent did; it is passed to Interp.Trace.
 type Event struct {
-	Agent string
-	Run   int64 // tells concurrent runs of the same agent apart
+	Agent        string
+	Run          int64  // tells concurrent runs of the same agent apart
+	PermissionID string // the request's UUID, for EventPermission
 	llm.Event
 }
 
@@ -79,6 +80,14 @@ type Interp struct {
 	LLM      llm.Provider
 	Trace    func(Event) // optional; called for agent tool calls
 	Model    string      // default model for agents
+
+	// Approve decides tool calls that need a person's approval (see
+	// permission.go) for agents without their own approver. It gets the
+	// request dict and returns what an approver returns. If nil, such
+	// calls are denied.
+	Approve func(ctx context.Context, req *Dict) (Value, error)
+	// AllowBypass lets agents use permissions="bypass".
+	AllowBypass bool
 
 	mu      sync.Mutex
 	closers []io.Closer
