@@ -73,8 +73,8 @@ func TestExpressions(t *testing.T) {
 		{"json({'b': [1, 2.5, None, True], 'a': 'x'})", `'{"b":[1,2.5,null,true],"a":"x"}'`},
 		{`parse_json('{"z": 1, "a": [1.5]}')`, `{"z": 1, "a": [1.5]}`},
 		{"partial(lambda a, b: a - b, 10)(3)", "7"},
-		{"max([3, 9, 2]), min(4, 1, 7), abs(-2), round(2.5)", "[9, 1, 2, 2]"},
-		{"len('héllo'), str(1.0), int('42'), float('1.5'), bool([])", `[5, "1.0", 42, 1.5, False]`},
+		{"max([3, 9, 2]), min(4, 1, 7), abs(-2), round(2.5), round(2.5, 0), round(3.5, 0), round(1.25, 1)", "[9, 1, 2, 2, 2.0, 4.0, 1.2]"},
+		{"len('héllo'), str(1.0), int('42'), int(True), float('1.5'), float(True), bool([])", `[5, "1.0", 42, 1, 1.5, 1.0, False]`},
 		{"f'{1 + 1}{{x}}'", `"2{x}"`},
 		{`f"{'q'!r}"`, `'"q"'`},
 	}
@@ -143,7 +143,11 @@ func TestErrors(t *testing.T) {
 		{"[1][5]", "out of range"},
 		{"def f():\nreturn 1", "indented block"},
 		{"assert(1 == 2, 'math')", "assertion failed: math"},
-		{"agent a:\n    instructions = 'x'", "write `a = agent(...)`"},
+		{"{1: 'a'}", "dict keys must be strings, got int"},
+		{"{'a': 1}[1]", "dict keys must be strings, got int"},
+		{"True + 1", "unsupported operand types"},
+		{"1 - False", "unsupported operand types"},
+		{"round(True)", "round() expects a number"},
 		{"a = agent(sytem='x')", `unknown field "sytem"`},
 		{"a = agent('x')", "keyword arguments or a dict"},
 	}
@@ -205,6 +209,23 @@ def search(query: str, limit: int | None = 5, tags: list[str] = []) -> str | Non
 	}
 	if r := eval(t, in, `search("go", limit=2)`); r != "go:2" {
 		t.Errorf("direct call = %v", r)
+	}
+	eval(t, in, `
+@tool
+def lookup(query: "search terms"):
+    return query
+`)
+	lv, _ := in.Globals.Get("lookup")
+	if got, _ := json.Marshal(lv.(*Tool).Schema); !strings.Contains(string(got), `"description":"search terms"`) {
+		t.Errorf("string-literal annotation schema = %s", got)
+	}
+	for _, src := range []string{
+		"@tool\ndef bad(n: interger):\n    return n",
+		"def bad(n: interger):\n    return n\nagent(tools=[bad])",
+	} {
+		if _, err := in.Eval(context.Background(), src); err == nil || !strings.Contains(err.Error(), `unknown type "interger"`) {
+			t.Errorf("%q: err = %v, want unknown type", src, err)
+		}
 	}
 }
 
@@ -340,9 +361,8 @@ writer = agent(instructions=persona)
 		t.Errorf("description: %v", v)
 	}
 
-	if _, err := in.Eval(context.Background(), `agent bad:
-    tools = [print]`); err == nil {
-		t.Error("expected an error for a builtin tool")
+	if _, err := in.Eval(context.Background(), `agent(tools=[print])`); err == nil || !strings.Contains(err.Error(), "builtin") {
+		t.Errorf("expected an error for a builtin tool, got %v", err)
 	}
 }
 
@@ -436,7 +456,7 @@ call assign {"task": "check", "agent": "v"}""")`)
 	for src, msg := range map[string]string{
 		`swarm(agents=[w], mode="distribute", max_agents=0)`:                                "max_agents must be at least 1",
 		`swarm(agents=[w], mode="parallel", max_agents=2)`:                                  "only applies to distribute",
-		`swarm(agents=[w], mode="distribute", summarizer=w)`:                                "summarizer is now combine",
+		`swarm(agents=[w], mode="distribute", summarizer=w)`:                                `unknown field "summarizer"`,
 		`swarm(agents=[w], mode="pipeline", combine=w)`:                                     "combine only applies to parallel and distribute",
 		`swarm(agents=[w], mode="distribute", combine=1)`:                                   "combine must be an agent or a function",
 		`swarm(agents=[w], mode="pipeline", max_concurrency=2)`:                             "only applies to parallel and distribute",
@@ -570,7 +590,6 @@ func TestTryExcept(t *testing.T) {
 		"try:\n    error('a')\nexcept:\n    error('b')": "b",
 		"try:\n    1\n":                   "expected except",
 		"try:\n    1\nexcept 'e':\n    2": "expected name",
-		"try(lambda: 1, 2)":               "try() is gone",
 	} {
 		_, err := New(nil).Eval(context.Background(), src)
 		if err == nil || !strings.Contains(err.Error(), want) {

@@ -163,7 +163,6 @@ var keywords = map[string]bool{
 // ---- statements ----
 
 func (p *parser) stmt() Stmt {
-	t := p.peek()
 	switch {
 	case p.isOp("@"):
 		var decos []Expr
@@ -183,11 +182,8 @@ func (p *parser) stmt() Stmt {
 		return p.ifStmt()
 	case p.isKw("for"):
 		return p.forStmt()
-	case p.isKw("try") && !(p.peekN(1).Kind == OP && p.peekN(1).Text == "("):
+	case p.isKw("try"):
 		return p.tryStmt()
-	case t.Kind == NAME && (t.Text == "agent" || t.Text == "swarm" || t.Text == "mcp") &&
-		p.peekN(1).Kind == NAME && p.peekN(2).Kind == OP && p.peekN(2).Text == ":":
-		p.fail("`%s %s:` is gone; write `%s = %s(...)` with keyword arguments", t.Text, p.peekN(1).Text, p.peekN(1).Text, t.Text)
 	}
 	s := p.simpleStmt()
 	p.expectNewline()
@@ -358,7 +354,7 @@ func (p *parser) params(end string, annotations bool) []Param {
 		}
 		prm.Name = p.expectName().Text
 		if annotations && p.acceptOp(":") {
-			prm.Type = p.typeAnnot()
+			prm.Type, prm.Doc = p.typeAnnot()
 		}
 		if p.acceptOp("=") {
 			prm.Default = p.ternary()
@@ -371,13 +367,13 @@ func (p *parser) params(end string, annotations bool) []Param {
 	return params
 }
 
-// typeAnnot parses an annotation like `str`, `list[str]` or `int | None`
-// and returns the base type name.
-func (p *parser) typeAnnot() string {
+// typeAnnot parses an annotation like `str`, `list[str]`, `int | None`, or
+// a string-literal parameter description.
+func (p *parser) typeAnnot() (typ, doc string) {
 	t := p.peek()
 	if t.Kind == STRING {
 		p.next()
-		return t.Text
+		return "", t.Text
 	}
 	name := p.expectName().Text
 	if p.acceptOp("[") {
@@ -396,7 +392,7 @@ func (p *parser) typeAnnot() string {
 			p.typeAnnot()
 		}
 	}
-	return name
+	return name, ""
 }
 
 func (p *parser) ifStmt() Stmt {
@@ -763,9 +759,6 @@ func (p *parser) atom() Expr {
 			return &Lit{Pos: t.Pos, Value: nil}
 		case "lambda":
 			return p.lambda()
-		}
-		if t.Text == "try" && p.peekN(1).Kind == OP && p.peekN(1).Text == "(" {
-			p.fail("try() is gone; use a try/except block instead")
 		}
 		if keywords[t.Text] {
 			p.fail("unexpected keyword %q", t.Text)

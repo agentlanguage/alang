@@ -96,7 +96,7 @@ var annotTypes = map[string]string{
 // toolFromFunction derives a tool schema from a function's parameters,
 // annotations and docstring. Google-style "Args:" sections in the
 // docstring provide parameter descriptions.
-func toolFromFunction(fn *Function, name, desc string) *Tool {
+func toolFromFunction(fn *Function, name, desc string) (*Tool, error) {
 	if name == "" {
 		name = fn.Name
 	}
@@ -111,15 +111,16 @@ func toolFromFunction(fn *Function, name, desc string) *Tool {
 			continue
 		}
 		prop := map[string]any{}
-		if t, ok := annotTypes[p.Type]; ok {
+		if p.Doc != "" {
+			prop["type"] = "string"
+			prop["description"] = p.Doc
+		} else if t, ok := annotTypes[p.Type]; ok {
 			prop["type"] = t
 			if t == "array" {
 				prop["items"] = map[string]any{}
 			}
 		} else if p.Type != "" && p.Type != "any" {
-			// a string annotation doubles as a description
-			prop["type"] = "string"
-			prop["description"] = p.Type
+			return nil, fmt.Errorf("tool %s: parameter %q has unknown type %q", name, p.Name, p.Type)
 		}
 		if d, ok := paramDocs[p.Name]; ok {
 			prop["description"] = d
@@ -133,7 +134,7 @@ func toolFromFunction(fn *Function, name, desc string) *Tool {
 	if len(required) > 0 {
 		schema["required"] = required
 	}
-	return &Tool{Name: sanitizeToolName(name), Description: desc, Schema: schema, Fn: fn}
+	return &Tool{Name: sanitizeToolName(name), Description: desc, Schema: schema, Fn: fn}, nil
 }
 
 var argLine = regexp.MustCompile(`^\s*(\*?\w+)\s*(?:\([^)]*\))?\s*:\s*(.+)$`)
@@ -221,7 +222,11 @@ func (in *Interp) collectTools(v Value, out *[]llm.Tool, seen map[string]bool, a
 		}
 		return add(llm.Tool{Name: t.Name, Description: t.Description, Schema: t.Schema, Run: run})
 	case *Function:
-		return in.collectTools(toolFromFunction(v, "", ""), out, seen, a)
+		t, err := toolFromFunction(v, "", "")
+		if err != nil {
+			return err
+		}
+		return in.collectTools(t, out, seen, a)
 	case *Agent, *Swarm:
 		name, desc := "", ""
 		if a, ok := v.(*Agent); ok {
@@ -629,8 +634,6 @@ func (in *Interp) newSwarm(kw *Dict) (*Swarm, error) {
 			s.Lead = v
 		case "combine":
 			s.Combine = v
-		case "summarizer":
-			return nil, fmt.Errorf("swarm: summarizer is now combine")
 		case "max_agents", "max_concurrency":
 			var n int64
 			if n, err = asInt(v, k); err == nil && n < 1 {

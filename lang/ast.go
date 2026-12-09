@@ -120,6 +120,7 @@ type Arg struct {
 type Param struct {
 	Name    string
 	Type    string // annotation, e.g. "str"; "" when absent
+	Doc     string // string-literal annotation, e.g. `query: "search terms"`
 	Default Expr
 	Star    bool // *rest
 }

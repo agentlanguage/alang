@@ -269,7 +269,6 @@ func race(ctx context.Context, fs []*Future) (Value, error) {
 type Stream struct {
 	mu   sync.Mutex
 	next func(ctx context.Context) (Value, bool, error)
-	used bool
 }
 
 func (s *Stream) String() string { return "<stream>" }

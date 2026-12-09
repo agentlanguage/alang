@@ -946,8 +946,6 @@ func toFloat(v Value) (float64, bool) {
 		return float64(n), true
 	case float64:
 		return n, true
-	case bool:
-		return float64(b2i(n)), true
 	}
 	return 0, false
 }
@@ -979,11 +977,8 @@ func contains(container, item Value) (bool, error) {
 }
 
 func dictKey(k Value) (string, error) {
-	switch k := k.(type) {
-	case string:
-		return k, nil
-	case int64, float64, bool:
-		return Str(k), nil
+	if s, ok := k.(string); ok {
+		return s, nil
 	}
 	return "", fmt.Errorf("dict keys must be strings, got %s", typeName(k))
 }

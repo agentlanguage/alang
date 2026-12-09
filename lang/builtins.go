@@ -148,6 +148,9 @@ func (in *Interp) installBuiltins() {
 			}
 			return f, nil
 		}
+		if b, ok := args[0].(bool); ok {
+			return float64(b2i(b)), nil
+		}
 		if f, ok := toFloat(args[0]); ok {
 			return f, nil
 		}
@@ -621,7 +624,7 @@ func (in *Interp) installBuiltins() {
 		}
 		nd, _ := args[1].(int64)
 		p := math.Pow(10, float64(nd))
-		return math.Round(f*p) / p, nil
+		return math.RoundToEven(f*p) / p, nil
 	})
 	in.def("partial", func(_ context.Context, args []Value, kw *Dict) (Value, error) {
 		if len(args) == 0 {
@@ -797,7 +800,10 @@ func (in *Interp) installBuiltins() {
 			if !ok {
 				return nil, fmt.Errorf("tool() expects a function, got %s", typeName(v))
 			}
-			t := toolFromFunction(fn, name, desc)
+			t, err := toolFromFunction(fn, name, desc)
+			if err != nil {
+				return nil, err
+			}
 			t.Effect = effect
 			return t, nil
 		}

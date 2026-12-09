@@ -4,7 +4,7 @@ This document defines the Alang language as implemented by this repository.
 The README gives a tutorial introduction. Where they disagree, this document
 and the implementation (`lang/`) are authoritative.
 
-Alang is a small, dynamically typed, expression-oriented language with
+Alang is a small, dynamically typed language with
 Python-like syntax. Values are immutable. Agents, swarms, tools, MCP servers
 and prompt templates are built into the language.
 
@@ -292,10 +292,9 @@ first column.
 Operations build new values. Agents are the one stateful value (through
 `.chat()`); MCP servers hold a connection.
 
-**Dict keys.** Keys are strings. Int, float and bool keys are converted to
-their string form, so `{1: 2}` is `{"1": 2}`. Using any other type as a key
-is an error. Iteration order is insertion order, and re-binding a key keeps
-its original position.
+**Dict keys.** Keys are strings; using any other type as a key is an error.
+Iteration order is insertion order, and re-binding a key keeps its original
+position.
 
 ### 4.1 Truthiness
 
@@ -394,7 +393,7 @@ branch.
 ### 5.4 Programs and folders
 
 A program is a folder. Its `.al` files (not those in subfolders) form one
-unit, like the files of a Go package: names defined in one file can be used
+unit: names defined in one file can be used
 in any other, whatever the file order, without importing anything.
 `alang FOLDER` and `alang FOLDER/FILE.al` both run the whole folder (§16.1).
 
@@ -437,8 +436,10 @@ The files of a folder run as follows:
 | `a % b` | modulo with the sign of `b`, as in Python (`-7 % 3 == 2`) |
 | `int ** int` | int if the exponent is non-negative, else float |
 | mixed int and float | float |
-| `bool` in arithmetic | treated as 0 or 1, and the result is a float (`True + 1 == 2.0`) |
 | `-x`, `+x` | negation and identity, for numbers |
+
+Booleans are not accepted in arithmetic; convert explicitly with `int()` or
+`float()`.
 
 Division, floor division and modulo by zero raise `division by zero`.
 
@@ -632,7 +633,9 @@ The schema is derived from the function as follows:
   | `dict` | `object` |
   | `T \| None`, `T \| U` | the schema of `T` |
   | `any`, or no annotation | no type constraint |
-  | a string, or any other name | `string`, with the annotation as the description |
+  | a string literal | `string`, with the annotation as the description |
+
+  Any other annotation name is an error when building a tool.
 
   `string`, `integer`, `number`, `boolean`, `array` and `object` are
   accepted as synonyms.
@@ -695,9 +698,6 @@ takes that name: after `researcher = agent(...)`, `researcher.name` is
 unnamed agent is called `agent` until it is assigned; an unnamed swarm is
 called by its mode (`pipeline`, `parallel`, …). `a.copy(...)` returns an
 unnamed copy that keeps `a`'s name until it is assigned.
-
-The block forms `agent NAME:`, `swarm NAME:` and `mcp NAME:` from earlier
-versions are syntax errors.
 
 The agent settings are:
 
@@ -874,8 +874,7 @@ In `distribute` mode, the plan comes from `lead`:
 The optional `combine` is a final step, as in `parallel` mode. An agent or
 swarm gets a prompt with the original task and one section per subtask
 result, and its answer is the swarm's result. A function is called with the
-list of results. (Earlier versions called this setting `summarizer`; that
-name is now an error.)
+list of results.
 
 If the plan has no subtasks, the first member gets the whole prompt. Each
 subtask is a fresh call, so one agent can work on several subtasks at once.
@@ -1116,7 +1115,7 @@ character), dict (by key) or stream.
 | Builtin | Meaning |
 |---|---|
 | `abs(x)` | absolute value |
-| `round(x[, digits])` | without `digits`, rounds half to even and returns an int; with `digits`, rounds half away from zero and returns a float |
+| `round(x[, digits])` | rounds half to even; returns an int without `digits`, or a float with `digits` |
 
 ### Data and I/O
 
