@@ -30,7 +30,7 @@ type Tool struct {
 	Description string
 	Schema      map[string]any
 	Fn          Callable
-	with        func(kw *Dict) (Value, error) // configures a copy, as t.with(...)
+	copyWith    func(kw *Dict) (Value, error) // configures a copy, as t.copy(...)
 }
 
 func (t *Tool) String() string { return fmt.Sprintf("<tool %s>", t.Name) }
@@ -47,13 +47,13 @@ func (t *Tool) Attr(name string) (Value, bool) {
 		return t.Description, true
 	case "schema":
 		return FromJSON(roundTrip(t.Schema)), true
-	case "with":
-		if t.with != nil {
-			return &Builtin{Name: t.Name + ".with", Fn: func(_ context.Context, args []Value, kw *Dict) (Value, error) {
+	case "copy":
+		if t.copyWith != nil {
+			return &Builtin{Name: t.Name + ".copy", Fn: func(_ context.Context, args []Value, kw *Dict) (Value, error) {
 				if len(args) > 0 {
-					return nil, fmt.Errorf("%s.with() takes keyword arguments", t.Name)
+					return nil, fmt.Errorf("%s.copy() takes keyword arguments", t.Name)
 				}
-				return t.with(kw)
+				return t.copyWith(kw)
 			}}, true
 		}
 	}
@@ -505,11 +505,11 @@ func (a *Agent) Attr(name string) (Value, bool) {
 			a.mu.Unlock()
 			return nil, nil
 		}}, true
-	case "with":
+	case "copy":
 		// functional update: returns a new agent with some fields replaced
-		return &Builtin{Name: a.Name + ".with", Fn: func(_ context.Context, args []Value, kw *Dict) (Value, error) {
+		return &Builtin{Name: a.Name + ".copy", Fn: func(_ context.Context, args []Value, kw *Dict) (Value, error) {
 			if len(args) > 0 {
-				return nil, fmt.Errorf("with() takes keyword arguments only")
+				return nil, fmt.Errorf("copy() takes keyword arguments only")
 			}
 			return a.in.newAgent(kw, a)
 		}}, true
@@ -525,7 +525,6 @@ func (a *Agent) Attr(name string) (Value, bool) {
 //	parallel    members run concurrently on the same input; results are
 //	            returned as a dict, or passed to `combine`
 //	supervisor  `lead` gets every member as a delegation tool
-//	roundrobin  members take turns on a shared transcript for `rounds`
 type Swarm struct {
 	in          *Interp
 	Name        string
@@ -534,7 +533,6 @@ type Swarm struct {
 	Members     []Value
 	Lead        Value
 	Combine     Value
-	Rounds      int
 
 	named atomic.Bool
 }
@@ -542,7 +540,7 @@ type Swarm struct {
 func (s *Swarm) String() string { return fmt.Sprintf("<swarm %s (%s)>", s.Name, s.Mode) }
 
 func (in *Interp) newSwarm(kw *Dict) (*Swarm, error) {
-	s := &Swarm{in: in, Name: "swarm", Mode: "pipeline", Rounds: 2}
+	s := &Swarm{in: in, Name: "swarm", Mode: "pipeline"}
 	if kw == nil {
 		return nil, fmt.Errorf("swarm: expected agents=[...]")
 	}
@@ -567,10 +565,6 @@ func (in *Interp) newSwarm(kw *Dict) (*Swarm, error) {
 			s.Lead = v
 		case "combine":
 			s.Combine = v
-		case "rounds":
-			var n int64
-			n, err = asInt(v, k)
-			s.Rounds = int(n)
 		default:
 			return nil, fmt.Errorf("swarm: unknown field %q", k)
 		}
@@ -587,13 +581,13 @@ func (in *Interp) newSwarm(kw *Dict) (*Swarm, error) {
 		}
 	}
 	switch s.Mode {
-	case "pipeline", "parallel", "roundrobin":
+	case "pipeline", "parallel":
 	case "supervisor":
 		if _, ok := s.Lead.(*Agent); !ok {
 			return nil, fmt.Errorf("swarm %s: supervisor mode needs lead=<agent>", s.Name)
 		}
 	default:
-		return nil, fmt.Errorf("swarm %s: unknown mode %q (pipeline, parallel, supervisor, roundrobin)", s.Name, s.Mode)
+		return nil, fmt.Errorf("swarm %s: unknown mode %q (pipeline, parallel, supervisor)", s.Name, s.Mode)
 	}
 	if len(s.Members) == 0 {
 		return nil, fmt.Errorf("swarm %s: no agents", s.Name)
@@ -704,26 +698,6 @@ func (s *Swarm) Call(ctx context.Context, args []Value, kw *Dict) (Value, error)
 			return nil, err
 		}
 		return boss.Call(ctx, []Value{input}, nil)
-	case "roundrobin":
-		var transcript []string
-		var last Value
-		for r := 0; r < s.Rounds; r++ {
-			for i, m := range s.Members {
-				name := memberName(m, i)
-				prompt := fmt.Sprintf("%s\n\n", Str(input))
-				if len(transcript) > 0 {
-					prompt += "Discussion so far:\n" + strings.Join(transcript, "\n\n") + "\n\n"
-				}
-				prompt += fmt.Sprintf("You are %s (round %d of %d). Add your contribution.", name, r+1, s.Rounds)
-				out, err := call(m, prompt)
-				if err != nil {
-					return nil, err
-				}
-				last = out
-				transcript = append(transcript, fmt.Sprintf("[%s]: %s", name, Str(out)))
-			}
-		}
-		return last, nil
 	}
 	return nil, fmt.Errorf("swarm %s: unknown mode %q", s.Name, s.Mode)
 }

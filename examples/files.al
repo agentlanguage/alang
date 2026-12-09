@@ -27,7 +27,7 @@ print(scratch.read_file("notes/todo.md"))
 
 print(bash("git log --oneline | head -3"))
 print(bash("ls missing-file"))
-sh = bash.with(cwd="/tmp/alang-files-demo", timeout=10)
+sh = bash.copy(cwd="/tmp/alang-files-demo", timeout=10)
 print(sh("find . -type f"))
 
 # ... or hand them to agents. A read-only explorer and a writer that may
@@ -46,7 +46,7 @@ scribe = agent(
 # a tester that can run commands (bash is unconfined; see above)
 tester = agent(
     system="You run the Go tests and summarize failures in one short paragraph.",
-    tools=[bash.with(timeout=300), repo.only("read_file", "grep")],
+    tools=[bash.copy(timeout=300), repo.only("read_file", "grep")],
 )
 
 if env("ANTHROPIC_API_KEY"):

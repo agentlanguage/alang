@@ -572,7 +572,7 @@ When a plain function, an agent or a swarm appears in an agent's `tools`, it
 is converted automatically (§10.3).
 
 Tool attributes are `name`, `description`, `schema` (a dict) and, for
-configurable built-in tools such as `bash`, `with(...)`.
+configurable built-in tools such as `bash`, `copy(...)`.
 
 ### 9.2 Schema derivation
 
@@ -657,7 +657,7 @@ unnamed. The first time an unnamed value is assigned to a single name, it
 takes that name: after `researcher = agent(...)`, `researcher.name` is
 `"researcher"`. Later assignments (`alias = researcher`) don't rename it. An
 unnamed agent is called `agent` until it is assigned; an unnamed swarm is
-called by its mode (`pipeline`, `parallel`, …). `a.with(...)` returns an
+called by its mode (`pipeline`, `parallel`, …). `a.copy(...)` returns an
 unnamed copy that keeps `a`'s name until it is assigned.
 
 The block forms `agent NAME:`, `swarm NAME:` and `mcp NAME:` from earlier
@@ -712,7 +712,7 @@ Agent attributes:
 | `chat(...)` | runs the task on top of the agent's conversation and keeps the result: a stateful, multi-turn session |
 | `history` | the chat transcript, as a list of `{"role": ..., "content": ...}` |
 | `reset()` | clears the chat conversation |
-| `with(**fields)` | returns a new agent with the given fields replaced |
+| `copy(**fields)` | returns a new agent with the given fields replaced |
 
 Calls to `chat` on the same agent are serialized.
 
@@ -747,10 +747,9 @@ tool.
 review = swarm(
     description="Reviews code.",
     agents=[a, b, c],          # also accepted: members
-    mode="pipeline",           # pipeline | parallel | supervisor | roundrobin
+    mode="pipeline",           # pipeline | parallel | supervisor
     lead=boss,                 # supervisor mode
     combine=summarizer,        # parallel mode, optional
-    rounds=2,                  # roundrobin mode
 )
 ```
 
@@ -764,7 +763,6 @@ and then runs according to `mode`:
 | `pipeline` (default) | Runs each member in order. The first gets the prompt; each later member gets the previous member's output. Returns the last output. |
 | `parallel` | Runs every member concurrently on the same prompt. The result is a dict from member name to output; duplicate names get the suffixes `_1`, `_2`, …. If `combine` is a function, returns `combine(results)`. If it is an agent or swarm, the results are formatted into a prompt as one section per member and passed to it. If any member fails, the others are cancelled and the error is raised. |
 | `supervisor` | `lead` must be an agent. Runs `lead` with the members added to its tools as delegation tools, and returns its answer. |
-| `roundrobin` | Runs the members in turn for `rounds` rounds over a shared transcript. Each member sees the task and every earlier contribution. Returns the last contribution. |
 
 Shorthand constructors:
 
@@ -773,7 +771,6 @@ Shorthand constructors:
 | `pipeline(a, b, ...)` | `swarm(agents=[a, b, ...], mode="pipeline")` |
 | `parallel(a, b, ..., combine=f)` | `swarm(agents=[...], mode="parallel", combine=f)` |
 | `supervisor(lead, w1, w2, ...)` | `swarm(lead=lead, agents=[w1, w2, ...], mode="supervisor")` |
-| `roundrobin(a, b, ..., rounds=n)` | `swarm(agents=[...], mode="roundrobin", rounds=n)` |
 
 Swarm attributes are `name`, `mode`, `agents`, `lead` and `run`.
 
@@ -851,7 +848,7 @@ Write tools, available only with `write=True`:
   - Neither of these raises an error, so a model can react to the failure.
   - Output over 32 KiB keeps only its head and tail.
   - The default timeout is two minutes.
-- `bash.with(cwd=, timeout=)` returns a reconfigured copy. `cwd` must be an
+- `bash.copy(cwd=, timeout=)` returns a reconfigured copy. `cwd` must be an
   existing directory, and `timeout` is in seconds. Any other option is an
   error.
 
@@ -1006,7 +1003,7 @@ not tools.
 ### Agents and concurrency
 
 `tool`, `agent`, `swarm`, `pipeline`, `parallel`, `supervisor`,
-`roundrobin`, `mcp`, `fs`, `bash`, `llm` (§9–§12), and `await`, `race`,
+`mcp`, `fs`, `bash`, `llm` (§9–§12), and `await`, `race`,
 `as_completed`, `pmap` (§13).
 
 ## 16. Programs, the REPL and the environment

@@ -108,4 +108,4 @@ fastest = race([spawn writer("a"), spawn writer("b")])
 for r in as_completed([job, other_job]):
     print(r)
 
-print(writer("Say hi.", topic="greetings"), writer.with(model="claude-haiku-4-5"))
+print(writer("Say hi.", topic="greetings"), writer.copy(model="claude-haiku-4-5"))

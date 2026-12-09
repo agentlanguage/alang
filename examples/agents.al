@@ -43,6 +43,6 @@ print(editor("Rewrite this in under 20 words.", text=draft, audience="engineers"
 editor.chat("Remember: my name is Ada.")
 print(editor.chat("What's my name?"))
 
-# .with returns a modified copy
-terse = editor.with(name="terse", system="Answer in five words or fewer.")
+# .copy returns a modified copy
+terse = editor.copy(name="terse", system="Answer in five words or fewer.")
 print(terse("What is an agent?"))

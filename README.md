@@ -123,7 +123,7 @@ it is assigned to.
 - `researcher("question")` runs a task and returns the answer. Each call
   starts fresh.
 - `researcher.chat("...")` keeps the conversation going between calls.
-- `researcher.with(model="claude-sonnet-5")` makes a modified copy.
+- `researcher.copy(model="claude-sonnet-5")` makes a copy with some settings changed.
 - An agent can be a tool of another agent, which lets it delegate.
 
 ### Swarms
@@ -134,7 +134,6 @@ Swarms combine agents:
 pipeline(drafter, reviewer)          # each output feeds the next agent
 parallel(security, style, perf)      # all run at once on the same input
 supervisor(lead, writer, tester)     # the lead delegates to the others
-roundrobin(optimist, skeptic)        # the agents take turns discussing
 ```
 
 Or build one from settings, like an agent:

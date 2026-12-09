@@ -19,7 +19,7 @@ const (
 // bashTool returns the bash tool: bash(command, timeout=) runs command
 // with `bash -c` in cwd and returns its combined stdout and stderr. A
 // non-zero exit status or a timeout is reported in the output rather than
-// as an error, so an agent can react to it. bash.with(cwd=, timeout=)
+// as an error, so an agent can react to it. bash.copy(cwd=, timeout=)
 // returns a reconfigured copy.
 //
 // Unlike fs(), bash is not confined to a directory: an agent given bash
@@ -42,7 +42,7 @@ func bashTool(cwd string, timeout time.Duration) *Tool {
 		}
 		return runBash(ctx, cwd, strArg(args, "command"), limit)
 	})
-	t.with = func(kw *Dict) (Value, error) {
+	t.copyWith = func(kw *Dict) (Value, error) {
 		dir, limit := cwd, timeout
 		if kw != nil {
 			for _, k := range kw.keys {
@@ -64,7 +64,7 @@ func bashTool(cwd string, timeout time.Duration) *Tool {
 						return nil, fmt.Errorf("bash: timeout must be a number of seconds")
 					}
 				default:
-					return nil, fmt.Errorf("bash.with() has no option %s", k)
+					return nil, fmt.Errorf("bash.copy() has no option %s", k)
 				}
 			}
 		}

@@ -196,8 +196,8 @@ writer = agent(base, description="Writes haiku.", effort="low")
 critic = agent(base | {"system": "harsh"})
 fixed = agent(name="explicit")
 alias = writer
-fast = writer.with(model="m2")
-studio = swarm(agents=[writer, critic], mode="roundrobin")
+fast = writer.copy(model="m2")
+studio = swarm(agents=[writer, critic], mode="parallel")
 chain = pipeline(writer, critic)
 
 [writer.name, writer.description, writer.model, writer.effort, critic.name, critic.system,
@@ -303,7 +303,7 @@ writer = agent(system=persona)
 	}
 
 	// functional update
-	if v := eval(t, in, `writer.with(system="other")("x")`); v != "[other] x (turn 1)" {
+	if v := eval(t, in, `writer.copy(system="other")("x")`); v != "[other] x (turn 1)" {
 		t.Errorf("with: %v", v)
 	}
 	if v := eval(t, in, `calc.system`); v != "calc" {
@@ -331,7 +331,6 @@ chain = swarm(agents=[a, b], mode="pipeline")
 both = parallel(a, b)
 merged = parallel(a, b, combine=lambda r: join(values(r), " | "))
 team = supervisor(boss, a, b)
-debate = swarm(agents=[a, b], mode="roundrobin", rounds=1)
 `)
 	if v := eval(t, in, `chain("x")`); v != "[B] [A] x (turn 1) (turn 1)" {
 		t.Errorf("pipeline: %v", v)
@@ -346,11 +345,6 @@ debate = swarm(agents=[a, b], mode="roundrobin", rounds=1)
 	// the supervisor delegates to workers through tools
 	if v := eval(t, in, `team('call a {"task": "research"}')`); v != "tool said: [A] research (turn 1)" {
 		t.Errorf("supervisor: %v", v)
-	}
-	log = nil
-	eval(t, in, `debate("topic")`)
-	if len(log) != 2 || !strings.Contains(log[1].Prompt, "Discussion so far") {
-		t.Errorf("roundrobin requests: %+v", log)
 	}
 }
 

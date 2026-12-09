@@ -19,8 +19,8 @@ func TestBash(t *testing.T) {
 		`bash(command="exit 3")`:                    "\n[exit status 3]",
 		`bash("printf ok; false")`:                  "ok\n[exit status 1]",
 		`bash("sleep 5", timeout=0.1)`:              "\n[killed: timed out after 100ms]",
-		`bash.with(timeout=0.1)("sleep 5")`:         "\n[killed: timed out after 100ms]",
-		`bash.with(cwd=dir)("touch a; ls")`:         "a\n",
+		`bash.copy(timeout=0.1)("sleep 5")`:         "\n[killed: timed out after 100ms]",
+		`bash.copy(cwd=dir)("touch a; ls")`:         "a\n",
 		`bash("cat")`:                               "", // no stdin
 		`len(bash("yes | head -c 100000")) < 40000`: "", // clipped
 		`type(bash)`:                                "tool",
@@ -32,9 +32,9 @@ func TestBash(t *testing.T) {
 	}
 	for src, want := range map[string]string{
 		`bash("")`:                     "empty command",
-		`bash.with(cwd=dir + "/nope")`: "no such file",
-		`bash.with(shell="zsh")`:       "no option shell",
-		`bash.with("x")`:               "keyword arguments",
+		`bash.copy(cwd=dir + "/nope")`: "no such file",
+		`bash.copy(shell="zsh")`:       "no option shell",
+		`bash.copy("x")`:               "keyword arguments",
 	} {
 		if _, err := in.Eval(context.Background(), src); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: err = %v, want %q", src, err, want)
