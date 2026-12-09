@@ -1,19 +1,21 @@
 # MCP servers are built in. Needs ANTHROPIC_API_KEY and npx.
-# (For local files, the native fs() tools in files.al need no server.)
+# (Files and shell commands don't need MCP: see fs() and bash in files.al.)
 
-mcp files:
+mcp memory:
     command = "npx"
-    args = ["-y", "@modelcontextprotocol/server-filesystem", "."]
+    args = ["-y", "@modelcontextprotocol/server-memory"]
+    env = {"MEMORY_FILE_PATH": "/tmp/alang-mcp-memory.json"}
 
-# call MCP tools directly ...
-print(files.list_directory(path="."))
+# a server is a toolset: list its tools, call one as memory.tool_name(...),
+# select some with memory.only(...), or hand all of them to an agent
+print([t.name for t in memory.tools])
 
-# ... or hand the whole server (or a subset) to an agent
-agent librarian:
-    system = "You answer questions about the files in the current directory."
-    tools = files.only("list_directory", "read_text_file", "search_files")
+agent archivist:
+    system = "You keep a knowledge graph with your tools. Store facts as entities, relations and observations."
+    tools = [memory]
 
-print(librarian("What does this project do? Look at the README."))
+print(archivist("Remember: Ada Lovelace wrote the first published program, for Babbage's Analytical Engine."))
+print(archivist("What do you know about Ada Lovelace? Answer from the graph only."))
 
 # remote servers over streamable HTTP:
 #

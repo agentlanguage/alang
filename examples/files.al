@@ -1,9 +1,13 @@
-# Filesystem tools. Run from the repository root:  alang examples/files.al
+# Built-in file and shell tools; no MCP server needed.
+# Run from the repository root:  alang examples/files.al
 # The first half runs offline; the agents run when ANTHROPIC_API_KEY is set.
 #
 # fs(root) returns read-only tools confined to root: read_file, list_dir,
 # find_files and grep. fs(root, write=True) adds write_file and edit_file.
 # Paths outside root (including via .. or symlinks) are rejected.
+#
+# bash runs a shell command and returns its output (with the exit status
+# when it isn't 0). It is not confined: only give it to agents you trust.
 
 repo = fs(".")
 print([t.name for t in repo.tools])
@@ -21,6 +25,11 @@ scratch.write_file("notes/todo.md", "- [ ] read the code\n- [ ] write docs\n")
 scratch.edit_file("notes/todo.md", "- [ ] read", "- [x] read")
 print(scratch.read_file("notes/todo.md"))
 
+print(bash("git log --oneline | head -3"))
+print(bash("ls missing-file"))
+sh = bash.with(cwd="/tmp/alang-files-demo", timeout=10)
+print(sh("find . -type f"))
+
 # ... or hand them to agents. A read-only explorer and a writer that may
 # only touch the scratch directory:
 agent explorer:
@@ -32,7 +41,13 @@ agent scribe:
     system = "You write concise Markdown documentation files."
     tools = [repo.only("read_file", "find_files"), scratch.only("write_file")]
 
+# a tester that can run commands (bash is unconfined; see above)
+agent tester:
+    system = "You run the Go tests and summarize failures in one short paragraph."
+    tools = [bash.with(timeout=300), repo.only("read_file", "grep")]
+
 if env("ANTHROPIC_API_KEY"):
     print(explorer("Which builtins does the language have for concurrency, and where are they implemented?"))
     print(scribe("Read examples/*.al and write notes/examples.md with a one-line summary of each."))
     print(scratch.read_file("notes/examples.md"))
+    print(tester("Run go test ./llm and report the result."))

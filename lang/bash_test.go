@@ -1,0 +1,72 @@
+package lang
+
+import (
+	"context"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/agentlanguage/alang/llm"
+)
+
+func TestBash(t *testing.T) {
+	dir := t.TempDir()
+	in := New(nil)
+	in.Globals.Set("dir", dir)
+	for src, want := range map[string]string{
+		`bash("echo hi; echo err >&2")`:             "hi\nerr\n",
+		`bash(command="exit 3")`:                    "\n[exit status 3]",
+		`bash("printf ok; false")`:                  "ok\n[exit status 1]",
+		`bash("sleep 5", timeout=0.1)`:              "\n[killed: timed out after 100ms]",
+		`bash.with(timeout=0.1)("sleep 5")`:         "\n[killed: timed out after 100ms]",
+		`bash.with(cwd=dir)("touch a; ls")`:         "a\n",
+		`bash("cat")`:                               "", // no stdin
+		`len(bash("yes | head -c 100000")) < 40000`: "", // clipped
+		`type(bash)`:                                "tool",
+	} {
+		v := eval(t, in, src)
+		if s, ok := v.(string); (ok && s != want) || (!ok && v != true) {
+			t.Errorf("%s = %q, want %q", src, Repr(v), want)
+		}
+	}
+	for src, want := range map[string]string{
+		`bash("")`:                     "empty command",
+		`bash.with(cwd=dir + "/nope")`: "no such file",
+		`bash.with(shell="zsh")`:       "no option shell",
+		`bash.with("x")`:               "keyword arguments",
+	} {
+		if _, err := in.Eval(context.Background(), src); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: err = %v, want %q", src, err, want)
+		}
+	}
+
+	// background children are killed with the command
+	start := time.Now()
+	eval(t, in, `bash("sleep 30 & sleep 30", timeout=0.2)`)
+	if d := time.Since(start); d > 5*time.Second {
+		t.Errorf("timed-out command took %v", d)
+	}
+	// cancelling the caller is an error, not output
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	if _, err := in.Eval(ctx, `bash("sleep 5")`); err == nil {
+		t.Error("expected cancellation error")
+	}
+}
+
+func TestBashAgent(t *testing.T) {
+	var log []llm.Request
+	var mu sync.Mutex
+	in := New(fakeLLM(&log, &mu))
+	eval(t, in, `
+agent ops:
+    tools = [bash, fs(".")]
+`)
+	if v := eval(t, in, `ops('call bash {"command": "echo $((6 * 7))"}')`); v != "tool said: 42\n" {
+		t.Errorf("bash via agent: %q", v)
+	}
+	if names := []string{log[0].Tools[0].Name, log[0].Tools[1].Name}; names[0] != "bash" || names[1] != "read_file" {
+		t.Errorf("tools = %v", names)
+	}
+}

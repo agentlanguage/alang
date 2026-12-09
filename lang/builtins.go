@@ -894,6 +894,7 @@ func (in *Interp) installBuiltins() {
 		fmt.Fprintf(in.Err, "mcp %s: connected (%d tools)\n", s.Name, len(s.tools))
 		return s, nil
 	})
+	in.Builtins.Set("bash", bashTool("", bashTimeout))
 	in.def("fs", func(_ context.Context, args []Value, kw *Dict) (Value, error) {
 		// fs(root=".", write=False): file tools confined to root
 		return in.newFS(args, kw)

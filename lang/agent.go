@@ -29,6 +29,7 @@ type Tool struct {
 	Description string
 	Schema      map[string]any
 	Fn          Callable
+	with        func(kw *Dict) (Value, error) // configures a copy, as t.with(...)
 }
 
 func (t *Tool) String() string { return fmt.Sprintf("<tool %s>", t.Name) }
@@ -45,6 +46,15 @@ func (t *Tool) Attr(name string) (Value, bool) {
 		return t.Description, true
 	case "schema":
 		return FromJSON(roundTrip(t.Schema)), true
+	case "with":
+		if t.with != nil {
+			return &Builtin{Name: t.Name + ".with", Fn: func(_ context.Context, args []Value, kw *Dict) (Value, error) {
+				if len(args) > 0 {
+					return nil, fmt.Errorf("%s.with() takes keyword arguments", t.Name)
+				}
+				return t.with(kw)
+			}}, true
+		}
 	}
 	return nil, false
 }

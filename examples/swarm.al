@@ -21,9 +21,9 @@ print(debate("Should we rewrite our backend in Rust?"))
 
 # pipeline: each member's output is the next member's input
 agent outliner:
-    system = "Turn the topic into a five-point outline."
+    system = "Turn the topic into a five-point outline, one line per point."
 agent writer:
-    system = "Expand the outline into a short blog post."
+    system = "Expand the input into prose of at most 150 words."
 
 blog = pipeline(outliner, writer)
 print(blog("Why functional languages suit agent orchestration"))
@@ -31,9 +31,9 @@ print(blog("Why functional languages suit agent orchestration"))
 # supervisor: the lead delegates to the workers, which it sees as tools
 agent researcher:
     """Finds facts about a topic."""
-    system = "You list key facts, briefly."
+    system = "You list at most five key facts, one line each."
 agent lead:
-    system = "You plan the work, delegate to your team, and write the final answer."
+    system = "Delegate research to your team once, then write the final answer yourself."
 
 team = supervisor(lead, researcher, writer)
 print(team("Write a 100-word explainer on the Model Context Protocol."))

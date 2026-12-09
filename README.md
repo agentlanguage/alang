@@ -5,6 +5,9 @@ behaves functionally: values are immutable, every block is an expression, and
 data flows through pipes. Agents, swarms, tools, MCP servers and prompt
 templates are part of the language.
 
+> **Note:** alang is built for educational purposes, to explore how a
+> language for agents could look. It is not intended for production use.
+
 ```python
 @tool
 def word_count(text: str) -> int:
@@ -239,7 +242,7 @@ In the REPL, a spawned task keeps running after its line finishes. Ctrl-C
 cancels the line being evaluated, and `:cancel` stops all background tasks.
 Inside an agent turn, tool calls already run concurrently.
 
-### Filesystem tools
+### Filesystem and shell tools
 
 `fs(root)` returns a toolset with `read_file(path, start_line, end_line)`,
 `list_dir(path)`, `find_files(pattern, path)` and `grep(pattern, path, glob)`.
@@ -259,27 +262,34 @@ agent scribe:
     tools = [repo.only("read_file"), fs("out", write=True).only("write_file")]
 ```
 
+`bash` is a built-in tool that runs a command with `bash -c` and returns its
+combined output, with `[exit status N]` appended when the command fails.
+Call it directly as `bash("make test")`, or give it to an agent with
+`tools = [bash]`. `bash.with(cwd="dir", timeout=30)` makes a configured copy
+(the default timeout is two minutes). Unlike `fs`, bash is not confined to a
+directory, so only give it to agents you trust with your shell.
+
 Toolsets work like MCP servers: `.tools`, `.only(...)`, and `ts.tool_name(...)` for
 calling a tool directly. See `examples/files.al`.
 
 ### MCP
 
 ```python
-mcp files:
+mcp memory:
     command = "npx"
-    args = ["-y", "@modelcontextprotocol/server-filesystem", "."]
-    env = {"DEBUG": "0"}
+    args = ["-y", "@modelcontextprotocol/server-memory"]
+    env = {"MEMORY_FILE_PATH": "/tmp/memory.json"}
 
 mcp remote:
     url = "https://example.com/mcp"
     headers = {"Authorization": f"Bearer {env('TOKEN')}"}
 
-files.list_directory(path=".")              # call a tool directly (- may be written _)
+memory.read_graph()                      # call a tool directly (- may be written _)
 agent a:
-    tools = files.only("read_text_file")    # or tools = [files] for all of them
+    tools = memory.only("search_nodes")  # or tools = [memory] for all of them
 ```
 
-Connections close when the interpreter exits, or explicitly with `files.close()`.
+Connections close when the interpreter exits, or explicitly with `memory.close()`.
 
 ### Builtins
 
@@ -294,7 +304,7 @@ The table lists the global functions:
 | Data and I/O | `json`, `parse_json` (accepts fenced model output), `read`, `write`, `env`, `now`, `sleep`, `input`, `load` |
 | Control | `try(f, fallback)`, `error`, `assert`, `exit(code=0)` |
 | Concurrency | `await`, `race`, `as_completed`, `pmap` (plus the `spawn` keyword) |
-| Agents | `agent`, `tool`, `swarm`, `pipeline`, `parallel`, `supervisor`, `roundrobin`, `mcp`, `fs(root, write=)`, `llm(prompt, system=, model=)` |
+| Agents | `agent`, `tool`, `swarm`, `pipeline`, `parallel`, `supervisor`, `roundrobin`, `mcp`, `fs(root, write=)`, `bash`, `llm(prompt, system=, model=)` |
 
 Strings have the usual methods (`upper`, `lower`, `strip`, `split`, `replace`,
 `startswith`, `find`, `splitlines` and others). Dicts have `get`, `keys`,
