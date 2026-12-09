@@ -67,6 +67,147 @@ Agents use Claude Opus 5 by default. Set `model` on an agent, or the
 model is an error. The `gemini-` models run on Gemini, so one program can mix
 providers.
 
+## Composing agents
+
+Agents, swarms and functions are all values that take a prompt and return
+text, so they plug into each other freely. A few patterns:
+
+**Delegation.** Give an agent other agents as tools, and it decides who to
+call and when:
+
+```python
+researcher = agent(
+    description="Finds facts and cites sources.",
+    tools=[search],
+)
+writer = agent(
+    description="Turns notes into clear prose.",
+)
+
+editor_in_chief = agent(
+    instructions="Plan the piece, delegate the research and writing, check the result.",
+    tools=[researcher, writer],
+)
+
+editor_in_chief("A short explainer on how lithium batteries are recycled.")
+```
+
+**A review board built from data.** Agents are values, so a comprehension can
+build a panel. `parallel` runs them at once, and a moderator merges the
+critiques:
+
+```python
+def critic_for(role):
+    agent(
+        name=role,
+        instructions=f"You are a {role}. Critique the proposal in three bullets.",
+    )
+
+roles = ["skeptical_cfo", "security_engineer", "first_time_user"]
+moderator = agent(
+    instructions="Merge the critiques into a prioritized list.",
+)
+
+panel = parallel(
+    *[critic_for(r) for r in roles],
+    combine=moderator,
+)
+
+panel(read("proposal.md"))
+```
+
+**Swarms inside swarms.** A swarm can be a member of another swarm, and a plain
+function can be a step:
+
+```python
+reviews = parallel(security, style, perf, combine=judge)
+
+def fix(draft):
+    fixer(
+        "Apply the review.",
+        draft=draft,
+        review=reviews(draft),
+    )
+
+ship = pipeline(drafter, fix)
+
+ship("Add rate limiting to the login endpoint.")
+```
+
+**Map, then reduce.** Fan out over documents four at a time, then pipe the
+summaries into one agent:
+
+```python
+digest = (
+    docs
+    |> pmap(summarizer, limit=4)
+    |> join("\n\n")
+    |> analyst
+)
+```
+
+**Refine until approved.** Recursion gives you a critique loop with a budget:
+
+```python
+def refine(draft, rounds=3):
+    verdict = critic(
+        "Reply APPROVED, or list what to fix.",
+        draft=draft,
+    )
+    if "APPROVED" in verdict or rounds == 0:
+        return draft
+
+    revised = writer(
+        "Revise the draft.",
+        draft=draft,
+        feedback=verdict,
+    )
+    refine(revised, rounds - 1)
+
+refine(writer("Write a launch announcement for alang."))
+```
+
+**Hedge across providers.** Ask two models and keep whichever answers first,
+with a fallback if both fail:
+
+```python
+q = "Summarize this incident report."
+claude = spawn analyst(q)
+gemini = spawn analyst.copy(model="gemini-4-neon")(q)
+
+try:
+    race(claude, gemini)
+except e:
+    f"both models failed: {e}"
+```
+
+**Plan, fan out, summarize.** A `distribute` swarm has a lead agent split
+the task into subtasks, runs them on its members in parallel, and has a
+summarizer merge the results:
+
+```python
+planner = agent(
+    instructions="Split the question into one subtask per country.",
+)
+
+team = swarm(
+    mode="distribute",
+    lead=planner,
+    agents=[researcher],
+    max_agents=5,
+    max_concurrency=2,
+    summarizer=writer,
+)
+
+team("Compare the energy policies of France, Germany and Japan.")
+```
+
+`distribute(researcher, lead=planner, ...)` is the shorthand for the same
+swarm. Without a `lead`, a default planner splits the task.
+
+Every agent call shows up in the trace (`:trace on` in the REPL, or the
+playground's Trace tab), so you can see who called whom and with what.
+
 ## The language
 
 This is a quick tour. See [SPEC.md](SPEC.md) for the full specification.
