@@ -600,7 +600,7 @@ directly.
 |---|---|
 | `@tool` above a `def` | a tool built from the function |
 | `@tool("description")` | the same, with an explicit description |
-| `@tool(effect="external")` | the same, with an effect, so agents ask before calling it (§10.4) |
+| `@tool(effect="edit")` | the same, with an effect, so agents ask before calling it (§10.4) |
 | `tool(fn, name=..., description=..., effect=...)` | a tool from any function, with overrides |
 
 When a plain function, an agent or a swarm appears in an agent's `tools`, it
@@ -711,7 +711,7 @@ The agent settings are:
 | `max_turns` | int | `20` | maximum model calls in one run's tool loop |
 | `max_tokens` | int | `16000` | maximum output tokens per model call |
 | `effort` | str | `""` | `low`, `medium`, `high`, `xhigh` or `max` |
-| `permissions` | str | `"ask"` | which tool calls need approval: `ask`, `accept_edits` or `bypass` (§10.4) |
+| `permissions` | str | `"ask"` | `ask` to ask before `edit` tool calls, or `bypass` (§10.4) |
 | `approver` | function | none | decides tool calls that need approval (§10.4) |
 
 An unknown field is an error. Tools are collected and validated when the
@@ -779,20 +779,16 @@ Every tool has an effect:
 |---|---|
 | none | tools written in alang (`@tool`, functions) that declare no effect, and agents and swarms used as tools |
 | `read` | `fs` tools that read: `read_file`, `list_dir`, `find_files`, `grep`; MCP tools the server marks read-only (`readOnlyHint`) |
-| `edit` | `fs` tools that write: `write_file`, `edit_file` |
-| `exec` | `bash` |
-| `external` | other MCP tools |
+| `edit` | `fs` tools that write (`write_file`, `edit_file`), `bash`, and other MCP tools |
 
-A tool written in alang can declare any of these effects with
-`@tool(effect=...)`, for example a tool that sends email:
-`@tool(effect="external")`.
+A tool written in alang can declare an effect with `@tool(effect=...)`,
+for example a tool that sends email: `@tool(effect="edit")`.
 
 The agent's `permissions` decide which calls need approval:
 
 | Mode | Needs approval |
 |---|---|
-| `ask` (default) | `edit`, `exec` and `external` calls |
-| `accept_edits` | `exec` and `external` calls |
+| `ask` (default) | `edit` calls |
 | `bypass` | nothing. Creating such an agent is an error unless the interpreter allows it (the CLI's `--allow-bypass`, §16.1) |
 
 Only calls the model makes are checked. A program calling a tool directly,
@@ -825,7 +821,7 @@ def review(req):
         return {"allow": False, "message": "Don't delete files."}
     return True
 
-fixer = agent(tools=[fs(".", write=True), bash], permissions="accept_edits", approver=review)
+fixer = agent(tools=[fs(".", write=True), bash], approver=review)
 ```
 
 ### 10.5 One-shot completions

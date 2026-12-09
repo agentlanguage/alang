@@ -286,7 +286,7 @@ type Agent struct {
 	MaxTurns     int
 	MaxTokens    int64
 	Effort       string
-	Permissions  string // PermAsk, PermAcceptEdits or PermBypass
+	Permissions  string // PermAsk or PermBypass
 	Approver     Value  // callable deciding permission requests, or nil
 
 	named atomic.Bool // set once Name is given or inferred

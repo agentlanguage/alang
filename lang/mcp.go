@@ -142,7 +142,7 @@ func (s *MCPServer) addTool(t *mcp.Tool) {
 		Name:        sanitizeToolName(t.Name),
 		Description: t.Description,
 		Schema:      schema,
-		Effect:      EffectExternal,
+		Effect:      EffectEdit,
 	}
 	if t.Annotations != nil && t.Annotations.ReadOnlyHint {
 		tool.Effect = EffectRead

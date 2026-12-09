@@ -97,8 +97,8 @@ tool of another agent.
 An agent asks before it makes a tool call that changes something. Reading
 files never asks, and neither do your own `@tool` functions. Writing files,
 running `bash` and calling MCP tools that aren't marked read-only do ask.
-Mark your own tools with `@tool(effect="external")` (or `"edit"`, `"exec"`)
-to make them ask too. By default the question comes up in the terminal:
+Mark your own tools with `@tool(effect="edit")` to make them ask too. By
+default the question comes up in the terminal:
 
 ```python
 fixer = agent(
@@ -110,7 +110,7 @@ fixer("go test ./... fails in parser_test.go; fix it.")
 ```
 
 ```
-fixer wants to use bash (exec):
+fixer wants to use bash (edit):
   {"command": "go test ./..."}
 Allow? [y]es, [n]o, [a]lways for bash:
 ```
@@ -119,13 +119,17 @@ Allow? [y]es, [n]o, [a]lways for bash:
 and the agent is told it was denied, so it can try something else. With no
 terminal (in CI, or with input piped in), such calls are denied.
 
-`permissions=` changes what needs approval:
+Every tool has an effect. `read` tools only look and never ask. `edit`
+tools can change something and ask first:
 
-| `permissions` | Asks before |
+| Effect | Tools |
 |---|---|
-| `"ask"` (default) | file edits, `bash`, MCP tools that aren't read-only |
-| `"accept_edits"` | `bash` and MCP tools; file edits inside the `fs` folder just happen |
-| `"bypass"` | nothing; only allowed when you run `alang --allow-bypass` |
+| none | your own `@tool` functions, agents used as tools |
+| `read` | `fs` reads (`read_file`, `list_dir`, `find_files`, `grep`), MCP tools marked read-only |
+| `edit` | `fs` writes (`write_file`, `edit_file`), `bash`, other MCP tools, your tools marked `@tool(effect="edit")` |
+
+`permissions="bypass"` turns asking off for an agent. It is only allowed
+when you run `alang --allow-bypass`.
 
 `bypass` needs the flag so that a program, perhaps written by a coding
 agent, can't switch approval off by itself. The person running it decides.

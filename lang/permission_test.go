@@ -28,7 +28,7 @@ def note(text: str) -> str:
     "Takes a note."
     return "noted " + text
 
-@tool(effect="external")
+@tool(effect="edit")
 def post(message: str) -> str:
     "Posts a message."
     return "posted " + message
@@ -44,7 +44,6 @@ def cautious(req):
     return True
 
 nobody = agent(tools=[files, bash, note])
-editor = agent(tools=[files, bash], permissions="accept_edits")
 careful = agent(tools=[bash], approver=cautious)
 grumpy = agent(tools=[bash], approver=lambda req: False)
 copied = careful.copy(name="copied")
@@ -57,19 +56,16 @@ copied = careful.copy(name="copied")
 		// with no approver, calls that need approval are denied
 		{`nobody('` + write + `')`, "permission denied: no one is available to approve it"},
 		{`nobody('call bash {"command": "echo hi"}')`, "permission denied: no one is available"},
-		// accept_edits allows edits but still asks before commands
-		{`editor('` + write + `')`, "tool said: wrote 2 bytes to a.txt"},
-		{`editor('call bash {"command": "echo hi"}')`, "permission denied"},
 		// an approver decides, and its message reaches the model
 		{`careful('call bash {"command": "echo ok"}')`, "tool said: ok"},
 		{`careful('call bash {"command": "rm -rf /tmp/x"}')`, "permission denied: No deleting files."},
 		{`grumpy('call bash {"command": "echo hi"}')`, "permission denied: the user did not allow it"},
 		{`copied('call bash {"command": "rm x"}')`, "No deleting files."},
-		{`[careful.permissions, editor.permissions, grumpy.approver != None]`, `["ask", "accept_edits", True]`},
+		{`[careful.permissions, grumpy.approver != None]`, `["ask", True]`},
 		// your own tools ask when they declare an effect
 		{`poster('call post {"message": "hi"}')`, "permission denied: no one is available"},
 		{`poster.copy(approver=lambda r: True)('call post {"message": "hi"}')`, "tool said: posted hi"},
-		{`[note.effect, post.effect, files.write_file.effect, bash.effect]`, `[None, "external", "edit", "exec"]`},
+		{`[note.effect, post.effect, files.write_file.effect, bash.effect]`, `[None, "edit", "edit", "edit"]`},
 	} {
 		if got := Repr(eval(t, in, tt.src)); !strings.Contains(got, tt.want) {
 			t.Errorf("%s = %s, want %q", tt.src, got, tt.want)
@@ -88,7 +84,7 @@ copied = careful.copy(name="copied")
 	if v := eval(t, in, `nobody('call bash {"command": "echo host"}')`); v != "tool said: host\n" {
 		t.Errorf("host approver: %v", v)
 	}
-	if got := Repr(req); !strings.Contains(got, `"agent": "nobody", "tool": "bash", "effect": "exec", "input": {"command": "echo host"}`) {
+	if got := Repr(req); !strings.Contains(got, `"agent": "nobody", "tool": "bash", "effect": "edit", "input": {"command": "echo host"}`) {
 		t.Errorf("request = %s", got)
 	}
 
@@ -109,9 +105,9 @@ copied = careful.copy(name="copied")
 
 	for src, msg := range map[string]string{
 		`agent(permissions="bypass")`:      "--allow-bypass",
-		`agent(permissions="yolo")`:        `permissions must be "ask", "accept_edits" or "bypass"`,
+		`agent(permissions="yolo")`:        `permissions must be "ask" or "bypass"`,
 		`agent(approver="yes")`:            "approver must be a function",
-		`tool(lambda x: x, effect="nuke")`: `effect must be "read", "edit", "exec" or "external"`,
+		`tool(lambda x: x, effect="nuke")`: `effect must be "read" or "edit"`,
 	} {
 		if _, err := in.Eval(context.Background(), src); err == nil || !strings.Contains(err.Error(), msg) {
 			t.Errorf("%s: err = %v, want %q", src, err, msg)

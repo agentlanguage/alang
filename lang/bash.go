@@ -42,7 +42,7 @@ func bashTool(cwd string, timeout time.Duration) *Tool {
 		}
 		return runBash(ctx, cwd, strArg(args, "command"), limit)
 	})
-	t.Effect = EffectExec
+	t.Effect = EffectEdit
 	t.copyWith = func(kw *Dict) (Value, error) {
 		dir, limit := cwd, timeout
 		if kw != nil {

@@ -274,47 +274,6 @@ calc("What is (2 + 3) * 7? Use your tools.")
   },
   {
     chapter: "Agents",
-    title: "Permissions",
-    text: `
-Some tools change the world: they write files, run commands or send
-messages. An agent asks before calling them, and a call nobody approves
-doesn't run. The agent is told why, so it can adapt.
-
-Built-in tools know what they do. Mark your own with
-\`@tool(effect="external")\` (or \`"edit"\`, \`"exec"\`) so they ask too.
-
-The playground has no one to ask, so the first call is denied. Give the
-agent an \`approver\`: a function that gets the request (\`id\`, \`agent\`,
-\`tool\`, \`effect\` and \`input\`) and returns \`True\`, \`False\`, or
-\`{"allow": False, "message": ...}\` to say why not.
-
-Open the **Trace** to see each decision. On your computer, \`alang\` asks
-you in the terminal instead.`,
-    code: `@tool(effect="external")
-def post(message: str) -> str:
-    "Posts a message to the team chat."
-    return "posted: " + message
-
-assistant = agent(
-    instructions="You post updates to the team chat.",
-    tools=[post],
-)
-
-# nobody can approve here, so this call is denied
-print(assistant("Lunch is at noon"))
-
-def no_secrets(req):
-    if "password" in req.input.message.lower():
-        return {"allow": False, "message": "Never post passwords"}
-    return True
-
-careful = assistant.copy(approver=no_secrets)
-print(careful("Lunch is at noon"))
-print(careful("The admin password is hunter2"))
-`,
-  },
-  {
-    chapter: "Agents",
     title: "Settings and copies",
     text: `
 Settings are just keyword arguments, so a dict can hold shared settings:
@@ -351,6 +310,217 @@ print(tutor.chat("How do I say 'good morning'?"))
 print(tutor.chat("And 'good night'?"))
 
 len(tutor.history)
+`,
+  },
+  {
+    chapter: "Permissions",
+    title: "Effects",
+    text: `
+Some tools only look, others change things: they write files, run
+commands or send messages. Every tool has an **effect** that says which:
+
+- \`read\` tools only look, and run without asking.
+- \`edit\` tools can change something, so an agent asks before calling them.
+- Your own tools have no effect unless you give them one, so they never ask.
+
+Built-in tools know their effect: \`fs\` reads are \`read\`, file writes and
+\`bash\` are \`edit\`. Mark your own with \`@tool(effect=...)\`.
+
+Run it and open the **Trace**: the agent searches and counts freely, but
+its \`post\` call is denied, because the playground has no one to ask.`,
+    code: `@tool(effect="read")
+def search(query: str) -> str:
+    "Searches the team wiki."
+    return "3 pages about " + query
+
+@tool
+def word_count(text: str) -> int:
+    "Counts the words in a text."
+    return len(text.split())
+
+@tool(effect="edit")
+def post(message: str) -> str:
+    "Posts a message to the team chat."
+    return "posted: " + message
+
+print(search.effect, word_count.effect, post.effect)
+
+helper = agent(
+    instructions="You help the team.",
+    tools=[search, word_count, post],
+)
+helper("lunch plans")
+`,
+  },
+  {
+    chapter: "Permissions",
+    title: "Approvers",
+    text: `
+An **approver** decides whether an agent may make an \`edit\` call. It is
+a function that gets the request and returns \`True\` or \`False\`.
+
+The request is a dict with a unique \`id\`, the \`agent\` and \`tool\`
+names, the tool's \`effect\` and its \`input\`. The approver below prints
+it, so you can see what you have to decide on.
+
+On your computer, agents without an approver ask you in the terminal.`,
+    code: `@tool(effect="edit")
+def post(message: str) -> str:
+    "Posts a message to the team chat."
+    return "posted: " + message
+
+def show_and_allow(req):
+    print("request:", req)
+    return True
+
+chatty = agent(
+    instructions="You post updates to the team chat.",
+    tools=[post],
+    approver=show_and_allow,
+)
+print(chatty("Lunch is at noon"))
+
+quiet = chatty.copy(approver=lambda req: False)
+print(quiet("Lunch is at noon"))
+`,
+  },
+  {
+    chapter: "Permissions",
+    title: "Saying why",
+    text: `
+A plain \`False\` tells the agent only that it wasn't allowed. Return
+\`{"allow": False, "message": ...}\` to say why, so the agent can fix its
+request or explain the problem to the user.
+
+The approver can look at the input, so it can allow some calls of a tool
+and deny others.`,
+    code: `@tool(effect="edit")
+def post(message: str) -> str:
+    "Posts a message to the team chat."
+    return "posted: " + message
+
+def no_secrets(req):
+    if "password" in req.input.message.lower():
+        return {"allow": False, "message": "Never post passwords"}
+    return True
+
+assistant = agent(
+    instructions="You post updates to the team chat.",
+    tools=[post],
+    approver=no_secrets,
+)
+print(assistant("Lunch is at noon"))
+print(assistant("The admin password is hunter2"))
+`,
+  },
+  {
+    chapter: "Permissions",
+    title: "Rules",
+    text: `
+An agent with several \`edit\` tools usually needs different rules for
+each. Check \`req.tool\` and decide per tool.
+
+Here posting is allowed, but deleting a page always needs a person, so
+the approver denies it and says so. The demo model calls every tool it
+has, so you see both decisions in one run.`,
+    code: `@tool(effect="edit")
+def post(message: str) -> str:
+    "Posts a message to the team chat."
+    return "posted: " + message
+
+@tool(effect="edit")
+def delete_page(title: str) -> str:
+    "Deletes a wiki page."
+    return "deleted " + title
+
+def rules(req):
+    if req.tool == "post":
+        return True
+    if req.tool == "delete_page":
+        return {"allow": False, "message": "Deleting pages needs a person"}
+    return False                     # anything else: no
+
+wiki_bot = agent(
+    instructions="You keep the team wiki tidy.",
+    tools=[post, delete_page],
+    approver=rules,
+)
+print(wiki_bot("Old meeting notes"))
+`,
+  },
+  {
+    chapter: "Permissions",
+    title: "Composing approvers",
+    text: `
+Approvers are plain functions, so you can build them from smaller ones.
+
+\`audited\` wraps any approver and logs every decision with the
+request's \`id\`. \`all_of\` allows a call only if every approver it is
+given allows it, and passes on the first refusal.`,
+    code: `@tool(effect="edit")
+def post(message: str) -> str:
+    "Posts a message to the team chat."
+    return "posted: " + message
+
+def no_secrets(req):
+    if "password" in req.input.message.lower():
+        return {"allow": False, "message": "Never post passwords"}
+    return True
+
+def short(req):
+    if len(req.input.message) > 40:
+        return {"allow": False, "message": "Keep it under 40 characters"}
+    return True
+
+def all_of(*approvers):
+    def check(req):
+        for a in approvers:
+            decision = a(req)
+            if decision != True:
+                return decision
+        return True
+    return check
+
+def audited(approve):
+    def check(req):
+        decision = approve(req)
+        print(f"audit {req.id[:8]}: {req.tool} -> {decision}")
+        return decision
+    return check
+
+assistant = agent(
+    instructions="You post updates to the team chat.",
+    tools=[post],
+    approver=audited(all_of(no_secrets, short)),
+)
+assistant("Lunch is at noon")
+assistant("The password is hunter2")
+assistant("Reminder: the quarterly planning meeting moved to Thursday")
+`,
+  },
+  {
+    chapter: "Permissions",
+    title: "Bypass",
+    text: `
+\`permissions="bypass"\` turns asking off: every call runs. It is meant
+for trusted, unattended runs, like a sandboxed CI job.
+
+A program can't switch it on by itself. \`alang\` only allows it when the
+person running the program passes \`--allow-bypass\`, which matters when
+the program was written by a coding agent. The playground never allows
+it, so this program shows the error.`,
+    code: `@tool(effect="edit")
+def post(message: str) -> str:
+    "Posts a message to the team chat."
+    return "posted: " + message
+
+try:
+    yolo = agent(tools=[post], permissions="bypass")
+except e:
+    print("refused:", e)
+
+careful = agent(tools=[post])
+careful.permissions
 `,
   },
   {

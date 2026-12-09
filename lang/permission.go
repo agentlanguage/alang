@@ -9,22 +9,19 @@ import (
 	"github.com/agentlanguage/alang/internal/llm"
 )
 
-// Tool effects say what a tool can do to the world, so that an agent's
-// permission mode can decide which calls need a person's approval. Tools
-// written in alang have no effect unless they declare one with
-// @tool(effect=...): the program's own code is trusted.
+// Tool effects say whether a tool can change the world, so that an agent
+// can ask before calling it. Tools written in alang have no effect unless
+// they declare one with @tool(effect=...): the program's own code is
+// trusted.
 const (
-	EffectRead     = "read"     // reads files (fs read tools, read-only MCP tools)
-	EffectEdit     = "edit"     // changes files inside an fs root
-	EffectExec     = "exec"     // runs commands (bash)
-	EffectExternal = "external" // MCP tools that don't say they are read-only
+	EffectRead = "read" // only looks: fs read tools, read-only MCP tools
+	EffectEdit = "edit" // can change things: fs writes, bash, other MCP tools
 )
 
 // Permission modes, set with agent(permissions=...).
 const (
-	PermAsk         = "ask"          // ask before edit, exec and external calls (default)
-	PermAcceptEdits = "accept_edits" // edits are allowed; ask before exec and external calls
-	PermBypass      = "bypass"       // allow everything; needs Interp.AllowBypass
+	PermAsk    = "ask"    // ask before edit calls (default)
+	PermBypass = "bypass" // allow everything; needs Interp.AllowBypass
 )
 
 // runKey holds the number of the agent run a tool call belongs to, so that
@@ -47,7 +44,7 @@ func newUUID() string {
 
 func validPermissions(in *Interp, mode string) error {
 	switch mode {
-	case PermAsk, PermAcceptEdits:
+	case PermAsk:
 		return nil
 	case PermBypass:
 		if !in.AllowBypass {
@@ -55,19 +52,13 @@ func validPermissions(in *Interp, mode string) error {
 		}
 		return nil
 	}
-	return fmt.Errorf("permissions must be %q, %q or %q, got %q", PermAsk, PermAcceptEdits, PermBypass, mode)
+	return fmt.Errorf("permissions must be %q or %q, got %q", PermAsk, PermBypass, mode)
 }
 
 // needsApproval reports whether a tool with the given effect needs
 // approval under mode.
 func needsApproval(mode, effect string) bool {
-	switch effect {
-	case "", EffectRead:
-		return false
-	case EffectEdit:
-		return mode == PermAsk
-	}
-	return mode != PermBypass
+	return effect == EffectEdit && mode != PermBypass
 }
 
 // guard wraps a tool's run function with the agent's permission check. A

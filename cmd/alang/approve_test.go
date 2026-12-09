@@ -11,7 +11,7 @@ import (
 func TestTerminalApproverWithoutTerminal(t *testing.T) {
 	// tests run with stdin that is not a terminal, so requests are denied
 	approve := terminalApprover()
-	req := lang.DictOf("id", "p1", "agent", "ops", "tool", "bash", "effect", "exec", "input", lang.DictOf("command", "ls"))
+	req := lang.DictOf("id", "p1", "agent", "ops", "tool", "bash", "effect", "edit", "input", lang.DictOf("command", "ls"))
 	v, err := approve(context.Background(), req)
 	if err != nil {
 		t.Fatal(err)

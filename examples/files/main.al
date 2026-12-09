@@ -52,14 +52,15 @@ explorer = agent(
     tools=[repo],
 )
 
-# writing files in the scratch folder doesn't ask
+# writing files asks, but this scribe may only write in the scratch
+# folder, so its approver allows every call
 scribe = agent(
     instructions="You write concise Markdown documentation files.",
     tools=[
         repo.only("read_file", "find_files"),
         scratch.only("write_file"),
     ],
-    permissions="accept_edits",
+    approver=lambda req: True,
 )
 
 # a tester that can run commands. Its approver allows go test and denies

@@ -774,9 +774,9 @@ func (in *Interp) installBuiltins() {
 		desc, _ := kwArg(kw, "description", "").(string)
 		effect, _ := kwArg(kw, "effect", "").(string)
 		switch effect {
-		case "", EffectRead, EffectEdit, EffectExec, EffectExternal:
+		case "", EffectRead, EffectEdit:
 		default:
-			return nil, fmt.Errorf("tool(): effect must be %q, %q, %q or %q, got %q", EffectRead, EffectEdit, EffectExec, EffectExternal, effect)
+			return nil, fmt.Errorf("tool(): effect must be %q or %q, got %q", EffectRead, EffectEdit, effect)
 		}
 		mk := func(v Value) (Value, error) {
 			fn, ok := v.(*Function)
