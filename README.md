@@ -271,3 +271,25 @@ Remote servers work too: set `url` instead of `command`.
 
 There is a syntax-highlighting extension for VS Code and editors based on
 it, such as Antigravity. See [editors/vscode](editors/vscode/README.md).
+
+## TODO
+
+- **Workspace directory.** A setting (a flag or `ALANG_WORKSPACE`) for the
+  folder a program works in. `fs`, `bash`, `read`, `write` and `load` would
+  resolve paths against it instead of the current directory.
+- **Custom storage.** Let `fs` and `read`/`write` run on other backends, such
+  as memory, a database or cloud storage, behind one interface, so agents
+  can work on files that aren't on local disk.
+- **Sandboxed file system.** Enforce the `fs` boundary in the operating
+  system (a container, a chroot or a mount namespace) rather than only by
+  checking paths, and add limits on file size and count.
+- **Sandboxed bash.** Run `bash` in an isolated environment with no network
+  by default, a read-only view of the workspace, and limits on CPU, memory
+  and time, so it is safe to give to any agent.
+- **HTTP client.** A builtin for HTTP requests (`http.get`, `http.post`, …)
+  that returns status, headers and body, and can be given to agents as a
+  tool, with an allowlist of hosts it may reach.
+- **Policy management.** One place to declare what a program and its agents
+  may do: which tools, models, files, hosts and commands are allowed, with
+  spending and rate limits, and which actions need a human to approve them.
+  The runtime would enforce the policy and log every decision.
