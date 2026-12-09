@@ -787,8 +787,7 @@ review = swarm(
     agents=[a, b, c],          # also accepted: members
     mode="pipeline",           # pipeline | parallel | distribute
     lead=planner,              # distribute mode, optional
-    combine=merge,             # parallel mode, optional
-    summarizer=writer,         # distribute mode, optional
+    combine=merge,             # parallel and distribute modes, optional
     max_agents=10,             # distribute mode: most subtasks (default 10)
     max_concurrency=3,         # parallel and distribute modes: most members
                                # running at once (default: no limit)
@@ -804,7 +803,7 @@ and then runs according to `mode`:
 |---|---|
 | `pipeline` (default) | Runs each member in order. The first gets the prompt; each later member gets the previous member's output. Returns the last output. |
 | `parallel` | Runs every member concurrently on the same prompt. The result is a dict from member name to output; duplicate names get the suffixes `_1`, `_2`, …. If `combine` is a function, returns `combine(results)`. If it is an agent or swarm, the results are formatted into a prompt as one section per member and passed to it. If any member fails, the others are cancelled and the error is raised. |
-| `distribute` | Splits the prompt into at most `max_agents` independent subtasks and runs each on a member, at most `max_concurrency` at once. The result is a list with one dict per subtask, `{"agent": name, "task": subtask, "output": output}`, in the order they were planned. If there is a `summarizer`, its answer is returned instead; see below. |
+| `distribute` | Splits the prompt into at most `max_agents` independent subtasks and runs each on a member, at most `max_concurrency` at once. The result is a list with one dict per subtask, `{"agent": name, "task": subtask, "output": output}`, in the order they were planned. If there is a `combine`, its answer is returned instead; see below. |
 
 Shorthand constructors:
 
@@ -812,7 +811,7 @@ Shorthand constructors:
 |---|---|
 | `pipeline(a, b, ...)` | `swarm(agents=[a, b, ...], mode="pipeline")` |
 | `parallel(a, b, ..., combine=f)` | `swarm(agents=[...], mode="parallel", combine=f)` |
-| `distribute(w1, w2, ..., lead=p, max_agents=n, max_concurrency=m)` | `swarm(agents=[w1, w2, ...], mode="distribute", ...)` |
+| `distribute(w1, w2, ..., lead=p, combine=c, max_agents=n, max_concurrency=m)` | `swarm(agents=[w1, w2, ...], mode="distribute", ...)` |
 
 In `distribute` mode, the plan comes from `lead`:
 
@@ -826,9 +825,11 @@ In `distribute` mode, the plan comes from `lead`:
   of subtasks: strings, which go to the first member, or dicts with `task`
   and `agent`. Returning more than `max_agents` is an error.
 
-The optional `summarizer` is a final step. An agent or swarm gets a prompt
-with the original task and one section per subtask result, and its answer
-is the swarm's result. A function is called with the list of results.
+The optional `combine` is a final step, as in `parallel` mode. An agent or
+swarm gets a prompt with the original task and one section per subtask
+result, and its answer is the swarm's result. A function is called with the
+list of results. (Earlier versions called this setting `summarizer`; that
+name is now an error.)
 
 If the plan has no subtasks, the first member gets the whole prompt. Each
 subtask is a fresh call, so one agent can work on several subtasks at once.
@@ -836,12 +837,12 @@ If any subtask fails, the others are cancelled and the error is raised.
 
 ```python
 researcher = agent(instructions="Research the question. Cite sources.")
-team = distribute(researcher, max_agents=5, max_concurrency=2, summarizer=writer)
+team = distribute(researcher, max_agents=5, max_concurrency=2, combine=writer)
 team("Compare the energy policies of France, Germany and Japan.")
 ```
 
 Swarm attributes are `name`, `mode`, `agents`, `lead`, `combine`,
-`summarizer`, `max_agents`, `max_concurrency` and `run`.
+`max_agents`, `max_concurrency` and `run`.
 
 ## 12. Toolsets: MCP, fs and bash
 

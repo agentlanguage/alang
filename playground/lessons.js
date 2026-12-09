@@ -396,7 +396,7 @@ each to a worker. A planner decides the split: pass your own agent as
 - \`max_concurrency\` caps how many run at the same time.
 
 The result is a list with the \`agent\`, \`task\` and \`output\` of every
-subtask. Add a \`summarizer=\` agent to turn them into one answer. In the **Trace**, at most two
+subtask. Add a \`combine=\` agent to turn them into one answer. In the **Trace**, at most two
 researchers run at once. The demo model makes one subtask per list item;
 a real model decides how to split the task.`,
     code: `researcher = agent(instructions="Research the question. Be brief.")
@@ -410,9 +410,9 @@ results = team("""Research bike lanes in:
 for r in results:
     print(r.task, "->", r.output)
 
-# a summarizer writes one answer from all the results
+# combine writes one answer from all the results
 writer = agent(instructions="Summarize the findings in three sentences.")
-report = distribute(researcher, max_concurrency=2, summarizer=writer)
+report = distribute(researcher, max_concurrency=2, combine=writer)
 report("""Research bike lanes in:
 - Amsterdam
 - Copenhagen""")

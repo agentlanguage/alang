@@ -542,7 +542,7 @@ func (a *Agent) Attr(name string) (Value, bool) {
 //	            returned as a dict, or passed to `combine`
 //	distribute  `lead` splits the input into at most `max_agents`
 //	            subtasks, which members run with at most
-//	            `max_concurrency` at once, and `summarizer` (optional)
+//	            `max_concurrency` at once, and `combine` (optional)
 //	            writes one answer from their results
 type Swarm struct {
 	in             *Interp
@@ -551,8 +551,7 @@ type Swarm struct {
 	Mode           string
 	Members        []Value
 	Lead           Value
-	Combine        Value // parallel
-	Summarizer     Value // distribute
+	Combine        Value // parallel, distribute: merges the results
 	MaxAgents      int   // distribute: most subtasks the lead may hand out
 	MaxConcurrency int   // parallel, distribute: most members running at once; 0 is no limit
 
@@ -588,7 +587,7 @@ func (in *Interp) newSwarm(kw *Dict) (*Swarm, error) {
 		case "combine":
 			s.Combine = v
 		case "summarizer":
-			s.Summarizer = v
+			return nil, fmt.Errorf("swarm: summarizer is now combine")
 		case "max_agents", "max_concurrency":
 			var n int64
 			if n, err = asInt(v, k); err == nil && n < 1 {
@@ -623,18 +622,14 @@ func (in *Interp) newSwarm(kw *Dict) (*Swarm, error) {
 	default:
 		return nil, fmt.Errorf("swarm %s: unknown mode %q (pipeline, parallel, distribute)", s.Name, s.Mode)
 	}
-	for _, k := range []string{"max_agents", "summarizer"} {
-		if _, ok := kw.m[k]; ok && s.Mode != "distribute" {
-			return nil, fmt.Errorf("swarm %s: %s only applies to distribute mode", s.Name, k)
-		}
+	if _, ok := kw.m["max_agents"]; ok && s.Mode != "distribute" {
+		return nil, fmt.Errorf("swarm %s: max_agents only applies to distribute mode", s.Name)
 	}
-	if _, ok := kw.m["combine"]; ok && s.Mode != "parallel" {
-		return nil, fmt.Errorf("swarm %s: combine only applies to parallel mode", s.Name)
+	if _, ok := kw.m["combine"]; ok && s.Mode != "parallel" && s.Mode != "distribute" {
+		return nil, fmt.Errorf("swarm %s: combine only applies to parallel and distribute modes", s.Name)
 	}
-	for k, v := range map[string]Value{"combine": s.Combine, "summarizer": s.Summarizer} {
-		if _, ok := v.(Callable); v != nil && !ok {
-			return nil, fmt.Errorf("swarm %s: %s must be an agent or a function, got %s", s.Name, k, typeName(v))
-		}
+	if _, ok := s.Combine.(Callable); s.Combine != nil && !ok {
+		return nil, fmt.Errorf("swarm %s: combine must be an agent or a function, got %s", s.Name, typeName(s.Combine))
 	}
 	if _, ok := kw.m["max_concurrency"]; ok && s.Mode != "parallel" && s.Mode != "distribute" {
 		return nil, fmt.Errorf("swarm %s: max_concurrency only applies to parallel and distribute modes", s.Name)
@@ -799,18 +794,18 @@ func (s *Swarm) distribute(ctx context.Context, input Value) (Value, error) {
 		d.set("output", outs[i])
 		results[i] = d
 	}
-	switch sum := s.Summarizer.(type) {
+	switch c := s.Combine.(type) {
 	case nil:
 		return NewList(results...), nil
 	case *Agent, *Swarm:
 		var b strings.Builder
-		fmt.Fprintf(&b, "Task:\n%s\n\nThe task was split into subtasks for different agents. Summarize their results into one answer to the task.\n", Str(input))
+		fmt.Fprintf(&b, "Task:\n%s\n\nThe task was split into subtasks for different agents. Combine their results into one answer to the task.\n", Str(input))
 		for i, t := range tasks {
 			fmt.Fprintf(&b, "\n<result from=%q task=%q>\n%s\n</result>\n", names[t.member], t.task, Str(outs[i]))
 		}
-		return sum.(Callable).Call(ctx, []Value{b.String()}, nil)
+		return c.(Callable).Call(ctx, []Value{b.String()}, nil)
 	default:
-		return sum.(Callable).Call(ctx, []Value{NewList(results...)}, nil)
+		return c.(Callable).Call(ctx, []Value{NewList(results...)}, nil)
 	}
 }
 
@@ -957,8 +952,6 @@ func (s *Swarm) Attr(name string) (Value, bool) {
 		return s.Lead, true
 	case "combine":
 		return s.Combine, true
-	case "summarizer":
-		return s.Summarizer, true
 	case "max_agents":
 		return int64(s.MaxAgents), true
 	case "max_concurrency":

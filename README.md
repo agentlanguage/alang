@@ -174,9 +174,9 @@ except e:
     f"both models failed: {e}"
 ```
 
-**Plan, fan out, summarize.** A `distribute` swarm has a lead agent split
+**Plan, fan out, combine.** A `distribute` swarm has a lead agent split
 the task into subtasks, runs them on its members in parallel, and has a
-summarizer merge the results:
+`combine` agent merge the results:
 
 ```python
 planner = agent(
@@ -189,7 +189,7 @@ team = swarm(
     agents=[researcher],
     max_agents=5,
     max_concurrency=2,
-    summarizer=writer,
+    combine=writer,
 )
 
 team("Compare the energy policies of France, Germany and Japan.")
@@ -324,9 +324,9 @@ Swarms combine agents:
 ```python
 pipeline(drafter, reviewer)          # each output feeds the next agent
 parallel(security, style, perf)      # all run at once on the same input
-distribute(researcher, max_agents=5, max_concurrency=2, summarizer=writer)
+distribute(researcher, max_agents=5, max_concurrency=2, combine=writer)
                                      # splits the input into subtasks, runs
-                                     # them two at a time, then summarizes
+                                     # them two at a time, then combines
 ```
 
 Or build one from settings, like an agent:
