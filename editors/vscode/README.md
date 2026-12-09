@@ -6,13 +6,13 @@ VS Code and in VS Code forks such as Google Antigravity.
 
 It provides:
 
-- A TextMate grammar (`source.alang`). It covers keywords, `spawn`/`await`,
+* A TextMate grammar (`source.alang`). It covers keywords, `spawn`/`await`,
   agent, swarm and MCP definitions and their settings, decorators,
   builtins, the `|>` pipe and the other operators. It also handles plain,
   raw and triple-quoted strings, docstrings, and f-string templates: `{expr}`,
   `{expr!r}`, `{for ...}`, `{if ...}`, `{elif ...}`, `{else}`, `{end}`, and
   the `{{`/`}}` escapes.
-- Language configuration: `#` comments, bracket and quote auto-closing,
+* Language configuration: `#` comments, bracket and quote auto-closing,
   indentation after a line ending in `:`, and indentation-based folding.
 
 There is no runtime code and there are no dependencies.

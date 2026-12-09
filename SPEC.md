@@ -47,17 +47,17 @@ Source text is UTF-8. Lexical errors are reported as `line L:C: message`.
 As in Python, a program is a sequence of logical lines, and indentation
 delimits blocks.
 
-- The lexer emits a `NEWLINE` token at the end of each non-blank logical line.
-- Indentation is measured in columns. A tab counts as 4 columns.
-- When a line is indented more deeply than the line before it, the lexer emits
+* The lexer emits a `NEWLINE` token at the end of each non-blank logical line.
+* Indentation is measured in columns. A tab counts as 4 columns.
+* When a line is indented more deeply than the line before it, the lexer emits
   `INDENT`.
-- When a line is indented less, the lexer emits one `DEDENT` for each
+* When a line is indented less, the lexer emits one `DEDENT` for each
   enclosing level that is closed. A dedent to a column that matches no
   enclosing level is an error.
-- Blank lines and comment-only lines produce no tokens.
-- Newlines inside `( )`, `[ ]` or `{ }` are ignored, so bracketed
+* Blank lines and comment-only lines produce no tokens.
+* Newlines inside `( )`, `[ ]` or `{ }` are ignored, so bracketed
   expressions may span lines.
-- A backslash immediately before a newline joins the two physical lines.
+* A backslash immediately before a newline joins the two physical lines.
 
 ### 2.3 Comments
 
@@ -99,8 +99,8 @@ string. Single-quoted strings may not span lines. Triple-quoted strings may.
 
 A string may have a prefix:
 
-- `f` or `F` makes the string a [template](#8-templates).
-- `r` or `R` makes it raw. Backslashes are kept literally and escapes are not
+* `f` or `F` makes the string a [template](#8-templates).
+* `r` or `R` makes it raw. Backslashes are kept literally and escapes are not
   processed.
 
 Escape sequences in non-raw strings:
@@ -160,12 +160,12 @@ expr_stmt   = exprlist
 exprlist    = expr { "," expr } [ "," ]
 ```
 
-- Only names can be assigned. `xs[0] = 1` and `d.k = 1` are rejected with
+* Only names can be assigned. `xs[0] = 1` and `d.k = 1` are rejected with
   `can only assign to names (values are immutable)`.
-- With several targets, the right-hand side must be a list (or other iterable
+* With several targets, the right-hand side must be a list (or other iterable
   value) of exactly that length, and it is destructured: `a, b = b, a`.
-- An `exprlist` with a comma evaluates to a list, so `1, 2` is `[1, 2]`.
-- Assigning an agent, swarm or MCP server that has no name to a single name
+* An `exprlist` with a comma evaluates to a list, so `1, 2` is `[1, 2]`.
+* Assigning an agent, swarm or MCP server that has no name to a single name
   gives it that name (§10.1).
 
 ### 3.3 Function definitions
@@ -252,16 +252,16 @@ Precedence table, lowest first:
 
 Notes:
 
-- `|>` binds most loosely, so `xs |> len < 3` parses as `xs |> (len < 3)`.
+* `|>` binds most loosely, so `xs |> len < 3` parses as `xs |> (len < 3)`.
   Write `len(xs) < 3` instead.
-- `spawn` takes a whole `expr` to its right, pipes included. `spawn a |> b`
+* `spawn` takes a whole `expr` to its right, pipes included. `spawn a |> b`
   runs `a |> b` in the background.
-- Parentheses only group. There are no tuples: write lists, or a bare
+* Parentheses only group. There are no tuples: write lists, or a bare
   `exprlist` such as `a, b` in an assignment or `return`.
-- A comprehension has exactly one `for` clause. A second `for` is rejected
+* A comprehension has exactly one `for` clause. A second `for` is rejected
   with `nested comprehension loops are not supported; compose with flatten()
   instead`.
-- `f(x for x in xs)` passes a list built by the comprehension as the single
+* `f(x for x in xs)` passes a list built by the comprehension as the single
   argument.
 
 ## 4. Values and types
@@ -304,11 +304,11 @@ are true.
 
 ### 4.2 Equality and identity
 
-- `==` compares structurally: lists element by element, dicts by key set and
+* `==` compares structurally: lists element by element, dicts by key set and
   values (ignoring order), and everything else by value. An `int` equals a
   `float` with the same numeric value. Other cross-type comparisons are
   false.
-- `is` is value equality for `None`, bools, numbers and strings, and object
+* `is` is value equality for `None`, bools, numbers and strings, and object
   identity for everything else. `[1] is [1]` is `False`.
 
 ### 4.3 Ordering
@@ -324,15 +324,15 @@ Other combinations are errors. Comparisons chain: `a < b < c` means
 template conversion use its *repr* form. The two differ only for strings:
 display is the raw text, while repr is quoted.
 
-- A string's repr uses double quotes, or single quotes when the string
+* A string's repr uses double quotes, or single quotes when the string
   contains `"` but no `'`. Inside the quotes, `\\`, `\n`, `\t`, `\r` and the
   chosen quote character are escaped.
-- Floats always show a fractional part or exponent (`1.0`, `1e+21`).
+* Floats always show a fractional part or exponent (`1.0`, `1e+21`).
   Infinities and NaN print as `inf`, `-inf` and `nan`.
-- Lists print as `[a, b]` and dicts as `{"k": v}`, with elements in repr
+* Lists print as `[a, b]` and dicts as `{"k": v}`, with elements in repr
   form.
-- `None`, `True` and `False` print as themselves.
-- Functions, tools, agents and other objects print as `<kind name>`.
+* `None`, `True` and `False` print as themselves.
+* Functions, tools, agents and other objects print as `<kind name>`.
 
 ## 5. Evaluation
 
@@ -344,17 +344,17 @@ Name resolution is lexical:
 builtins  ←  globals  ←  function scope  ←  nested function scope ...
 ```
 
-- The program's top level is the global scope. It is a child of the builtin
+* The program's top level is the global scope. It is a child of the builtin
   scope, so a global may shadow a builtin.
-- Each call to a function or lambda creates a new scope, whose parent is the
+* Each call to a function or lambda creates a new scope, whose parent is the
   scope where the function was defined (a closure).
-- Comprehensions and template `{for}` loops create a scope for their loop
+* Comprehensions and template `{for}` loops create a scope for their loop
   variables.
-- `if`, `for` and `try` statements do not create a scope. A variable assigned
+* `if`, `for` and `try` statements do not create a scope. A variable assigned
   in their body is visible afterwards, and so is the name bound by `except`.
-- Assignment always binds in the current scope. A function cannot rebind a
+* Assignment always binds in the current scope. A function cannot rebind a
   variable of an enclosing scope; assigning creates a local that shadows it.
-- Closures capture the enclosing scope by reference. A function sees later
+* Closures capture the enclosing scope by reference. A function sees later
   re-bindings of the globals it uses. `spawn` is the exception (§13.1).
 
 Reading an unbound name is an error: `name 'x' is not defined`.
@@ -363,13 +363,13 @@ Reading an unbound name is an error: `name 'x' is not defined`.
 
 Statements produce values:
 
-- An expression statement's value is the expression's value.
-- `if` evaluates to the value of the branch it takes, or `None` when no branch
+* An expression statement's value is the expression's value.
+* `if` evaluates to the value of the branch it takes, or `None` when no branch
   is taken.
-- `try` evaluates to the value of its `try` block, or of its `except` block
+* `try` evaluates to the value of its `try` block, or of its `except` block
   if the `try` block failed (§14).
-- Assignment, `def`, `for` and `pass` evaluate to `None`.
-- A block's value is the value of its last statement.
+* Assignment, `def`, `for` and `pass` evaluate to `None`.
+* A block's value is the value of its last statement.
 
 A function returns the value of `return`, or else the value of its body's
 last statement:
@@ -417,15 +417,15 @@ The files of a folder run as follows:
 3. Statements that depend on each other in a cycle, such as mutually
    recursive functions, keep their file order.
 
-- Only global names count. Parameters, names assigned inside a function, and
+* Only global names count. Parameters, names assigned inside a function, and
   comprehension or template loop variables are local, so a local that
   shares a global's name doesn't affect the order.
-- Define each top-level name in only one file. If a name is defined more
+* Define each top-level name in only one file. If a name is defined more
   than once, a statement that uses it refers to the nearest earlier
   definition (or, if there is none, the later ones).
-- Files that are already running are skipped, so loading the program's own
+* Files that are already running are skipped, so loading the program's own
   folder, or a folder twice from within itself, does nothing.
-- Errors are reported with the file they came from. The playground has no
+* Errors are reported with the file they came from. The playground has no
   files, so `load` is not available there.
 
 ## 6. Expressions and operators
@@ -458,12 +458,12 @@ Division, floor division and modulo by zero raise `division by zero`.
 
 ### 6.3 Indexing and slicing
 
-- `s[i]` works on strings and lists. A negative `i` counts from the end. An
+* `s[i]` works on strings and lists. A negative `i` counts from the end. An
   index out of range is an error. Strings index by Unicode code point.
-- `d[k]` looks up a dict key. A missing key raises `key not found: "k"`.
-- `obj["name"]` on an object with attributes (an agent, a toolset, and so on)
+* `d[k]` looks up a dict key. A missing key raises `key not found: "k"`.
+* `obj["name"]` on an object with attributes (an agent, a toolset, and so on)
   is the same as `obj.name`.
-- `s[lo:hi:step]` slices strings and lists with Python semantics: bounds are
+* `s[lo:hi:step]` slices strings and lists with Python semantics: bounds are
   clamped, negative bounds count from the end, and a negative `step` walks
   backwards. A `step` of zero is an error.
 
@@ -471,16 +471,16 @@ Division, floor division and modulo by zero raise `division by zero`.
 
 `x.name` resolves as follows:
 
-- **dict**: one of the methods `get(k, default=None)`, `keys()`, `values()`
+* **dict**: one of the methods `get(k, default=None)`, `keys()`, `values()`
   or `items()`, or else the value of key `name`. A missing key is an error.
-- **str**: one of the methods `upper`, `lower`, `title`, `capitalize`,
+* **str**: one of the methods `upper`, `lower`, `title`, `capitalize`,
   `strip`, `lstrip`, `rstrip`, `isdigit`, `isalpha`, `isspace`,
   `split([sep])`, `splitlines`, `join(xs)`, `replace(old, new)`,
   `startswith(p)`, `endswith(p)`, `find(sub)` and `count(sub)`. These behave
   as in Python. `strip` family methods accept an optional set of characters.
-- **list**: the methods `index(x)` and `count(x)`.
-- **function**: `name` (also `__name__`) and `doc` (also `__doc__`).
-- **tool, agent, swarm, toolset, mcp, future**: the attributes described in
+* **list**: the methods `index(x)` and `count(x)`.
+* **function**: `name` (also `__name__`) and `doc` (also `__doc__`).
+* **tool, agent, swarm, toolset, mcp, future**: the attributes described in
   their sections.
 
 Accessing any other attribute is an error.
@@ -526,18 +526,18 @@ def name(a, b: int, c: str = "x", *rest) -> str:
     body
 ```
 
-- **Defaults** are evaluated once, when the definition is evaluated. A
+* **Defaults** are evaluated once, when the definition is evaluated. A
   parameter without a default must be supplied.
-- **`*rest`** collects any remaining positional arguments into a list.
-- **Annotations** have the restricted form `NAME [ "[" ... "]" ] { "|"
+* **`*rest`** collects any remaining positional arguments into a list.
+* **Annotations** have the restricted form `NAME [ "[" ... "]" ] { "|"
   (NAME | "None") }` or a string literal. They are not checked at call
   time. They are used to derive tool schemas (§9.2). A string annotation is
   taken as the parameter's description.
-- **The return annotation** after `->` is parsed and ignored.
-- **The docstring** is the first statement of the body, when it is a string
+* **The return annotation** after `->` is parsed and ignored.
+* **The docstring** is the first statement of the body, when it is a string
   literal and the body has more than one statement. It becomes `f.doc`. A
   body that is only a string returns that string.
-- **Decorators** are applied bottom-up: `@d1 @d2 def f` binds
+* **Decorators** are applied bottom-up: `@d1 @d2 def f` binds
   `f = d1(d2(f))`.
 
 Calling a function with too many positional arguments, an unknown keyword, a
@@ -568,16 +568,16 @@ An f-string evaluates to a string built from literal text and tags:
 | `{if c}` … `{elif c}` … `{else}` … `{end}` | conditional text |
 | `{{`, `}}` | a literal `{` or `}` |
 
-- `for`, `if`, `elif`, `else` and `end` are recognized only as the first
+* `for`, `if`, `elif`, `else` and `end` are recognized only as the first
   word inside a tag.
-- `{for}` and `{if}` blocks nest, and every one must be closed by `{end}`.
-- A line that contains only a control tag (`{for}`, `{if}`, `{elif}`,
+* `{for}` and `{if}` blocks nest, and every one must be closed by `{end}`.
+* A line that contains only a control tag (`{for}`, `{if}`, `{elif}`,
   `{else}`, `{end}`), possibly with surrounding whitespace, is removed
   together with its newline. Templates can therefore be laid out
   vertically without leaving blank lines.
-- Template expressions are full expressions, evaluated in the scope where the
+* Template expressions are full expressions, evaluated in the scope where the
   f-string is evaluated. `{for}` loop variables are local to the loop.
-- Because triple-quoted strings are dedented (§2.6), a template may be
+* Because triple-quoted strings are dedented (§2.6), a template may be
   indented with the surrounding code.
 
 ```python
@@ -616,13 +616,13 @@ configurable built-in tools such as `bash`, `copy(...)`.
 
 The schema is derived from the function as follows:
 
-- **Name**: the function name, with characters outside `[A-Za-z0-9_-]`
+* **Name**: the function name, with characters outside `[A-Za-z0-9_-]`
   replaced by `_`, truncated to 64 characters.
-- **Description**: the docstring up to any `Args:` section, or else the
+* **Description**: the docstring up to any `Args:` section, or else the
   explicit description.
-- **Parameters**: one property per parameter. `*rest` parameters are
+* **Parameters**: one property per parameter. `*rest` parameters are
   omitted. A parameter is listed in `required` if it has no default.
-- **Types**, from the annotation:
+* **Types**, from the annotation:
 
   | Annotation | JSON type |
   |---|---|
@@ -639,7 +639,7 @@ The schema is derived from the function as follows:
   `string`, `integer`, `number`, `boolean`, `array` and `object` are
   accepted as synonyms.
 
-- **Parameter descriptions**: from a Google-style section in the docstring:
+* **Parameter descriptions**: from a Google-style section in the docstring:
 
   ```
   Args:
@@ -654,9 +654,9 @@ object becomes a dict, an array a list, numbers become int or float, and so
 on) and passed as keyword arguments. The result is converted back to text
 for the model:
 
-- a string is passed through as is,
-- `None` becomes the empty string,
-- anything else is encoded as JSON, keeping dict key order.
+* a string is passed through as is,
+* `None` becomes the empty string,
+* anything else is encoded as JSON, keeping dict key order.
 
 If the tool raises an error, the error message is returned to the model as an
 error result, and the agent continues.
@@ -682,9 +682,9 @@ researcher = agent(
 Agents, swarms and MCP servers are built by calling their constructor with
 settings. Settings may be given in three ways:
 
-- as keyword arguments: `agent(instructions="...", tools=[...])`,
-- as one dict: `agent({"instructions": "...", "tools": [...]})`,
-- as a dict followed by keywords, which override it:
+* as keyword arguments: `agent(instructions="...", tools=[...])`,
+* as one dict: `agent({"instructions": "...", "tools": [...]})`,
+* as a dict followed by keywords, which override it:
   `agent(base, instructions="...")`.
 
 A dict makes settings easy to share and compute:
@@ -726,9 +726,9 @@ parameter has no default, the function receives the prompt.
 
 `a(*parts, **sections)` runs a task and returns the final text:
 
-- The positional arguments are converted to display form and joined with
+* The positional arguments are converted to display form and joined with
   newlines to form the prompt.
-- Each keyword argument appends a section:
+* Each keyword argument appends a section:
 
   ```
   <key>
@@ -736,10 +736,10 @@ parameter has no default, the function receives the prompt.
   </key>
   ```
 
-- Every call starts a new conversation. The model may call tools repeatedly,
+* Every call starts a new conversation. The model may call tools repeatedly,
   up to `max_turns` model calls. Tool calls requested in a single model turn
   run concurrently.
-- An API failure, a refusal or exceeding `max_turns` raises an error.
+* An API failure, a refusal or exceeding `max_turns` raises an error.
 
 Agent attributes:
 
@@ -816,13 +816,13 @@ Shorthand constructors:
 
 In `distribute` mode, the plan comes from `lead`:
 
-- If `lead` is an agent, it runs with an extra `assign(task, agent)` tool
+* If `lead` is an agent, it runs with an extra `assign(task, agent)` tool
   and a prompt asking it to split the task into self-contained subtasks.
   Each call to `assign` hands one subtask to a member; `agent` is required
   only when there are several members. Calls beyond `max_agents` fail.
-- If `lead` is omitted, a default planner agent (named `planner`, using the
+* If `lead` is omitted, a default planner agent (named `planner`, using the
   default model) does the same.
-- If `lead` is a function, it is called with the prompt and returns a list
+* If `lead` is a function, it is called with the prompt and returns a list
   of subtasks: strings, which go to the first member, or dicts with `task`
   and `agent`. Returning more than `max_agents` is an error.
 
@@ -877,10 +877,10 @@ Settings and naming work as for agents (§10.1). `mcp(...)` connects at once. Ex
 The result is a toolset (with `type()` `mcp`) containing the server's
 tools, plus a `close()` method.
 
-- MCP tools take keyword arguments, or a single dict argument.
-- A tool's text content is returned as a string. Non-text content is
+* MCP tools take keyword arguments, or a single dict argument.
+* A tool's text content is returned as a string. Non-text content is
   summarized. An error result raises an error.
-- All connections are closed when the interpreter closes.
+* All connections are closed when the interpreter closes.
 
 ### 12.3 fs
 
@@ -909,15 +909,15 @@ Write tools, available only with `write=True`:
 
 `bash` is a built-in tool:
 
-- `bash(command, timeout=)` runs `command` with `bash -c`, with no stdin, and
+* `bash(command, timeout=)` runs `command` with `bash -c`, with no stdin, and
   returns its combined stdout and stderr.
-  - A non-zero exit status appends `\n[exit status N]`.
-  - A timeout kills the command's whole process group and appends
+  * A non-zero exit status appends `\n[exit status N]`.
+  * A timeout kills the command's whole process group and appends
     `\n[killed: timed out after D]`.
-  - Neither of these raises an error, so a model can react to the failure.
-  - Output over 32 KiB keeps only its head and tail.
-  - The default timeout is two minutes.
-- `bash.copy(cwd=, timeout=)` returns a reconfigured copy. `cwd` must be an
+  * Neither of these raises an error, so a model can react to the failure.
+  * Output over 32 KiB keeps only its head and tail.
+  * The default timeout is two minutes.
+* `bash.copy(cwd=, timeout=)` returns a reconfigured copy. `cwd` must be an
   existing directory, and `timeout` is in seconds. Any other option is an
   error.
 
@@ -948,11 +948,11 @@ the REPL, a task outlives its line until `:cancel` stops it.
 
 `await x` (prefix) or `await(x, timeout=secs)` (call):
 
-- If `x` is a future, waits for it and returns its result, or raises its
+* If `x` is a future, waits for it and returns its result, or raises its
   error.
-- If `x` is a list or dict, waits for every future nested anywhere inside it,
+* If `x` is a list or dict, waits for every future nested anywhere inside it,
   and returns the same structure with results in place of futures.
-- Any other value is returned unchanged.
+* Any other value is returned unchanged.
 
 If one awaited task fails, the others in the same `await` are cancelled and
 the first error is raised. When the timeout expires, the awaited tasks are
@@ -979,9 +979,9 @@ Output from `print` is serialized across tasks, so lines are not interleaved.
 Every runtime error is a single kind of error with a message. An error stops
 the program unless a `try` statement catches it.
 
-- `error(*parts)` raises an error whose message is the parts in display form,
+* `error(*parts)` raises an error whose message is the parts in display form,
   joined with spaces.
-- `assert(cond, msg="")` raises `assertion failed[: msg]` if `cond` is false.
+* `assert(cond, msg="")` raises `assertion failed[: msg]` if `cond` is false.
 
 ```python
 def load_config(text):
@@ -992,16 +992,16 @@ def load_config(text):
         {}
 ```
 
-- `try` runs its block. If the block finishes, the statement's value is the
+* `try` runs its block. If the block finishes, the statement's value is the
   block's value and the `except` block is skipped.
-- If an error is raised anywhere in the block, including inside functions,
+* If an error is raised anywhere in the block, including inside functions,
   agents and tasks it calls, the rest of the block is skipped and the `except`
   block runs. Its value becomes the statement's value.
-- `except name:` binds the error message (a string, without the position) to
+* `except name:` binds the error message (a string, without the position) to
   `name` in the current scope. A bare `except:` binds nothing.
-- An error raised in the `except` block propagates as usual. To add context
+* An error raised in the `except` block propagates as usual. To add context
   and raise again, call `error(...)` there: `error("loading config:", e)`.
-- Cancellation of the running code (Ctrl-C, `:cancel`, or a failed sibling
+* Cancellation of the running code (Ctrl-C, `:cancel`, or a failed sibling
   task), `exit()` and `return` are not errors and pass through `try`
   uncaught. A timeout from `await(x, timeout=...)` is an ordinary error and
   can be caught.
@@ -1107,13 +1107,13 @@ background tasks are closed on exit.
 
 `alang` with no arguments starts an interactive session:
 
-- Each input is evaluated in one persistent global scope, and a non-`None`
+* Each input is evaluated in one persistent global scope, and a non-`None`
   result is printed in repr form.
-- A line ending in `:`, or an unclosed bracket, starts a multi-line input,
+* A line ending in `:`, or an unclosed bracket, starts a multi-line input,
   which ends at a blank line.
-- Ctrl-C cancels the evaluation in progress. Ctrl-D or `exit()` leaves the
+* Ctrl-C cancels the evaluation in progress. Ctrl-D or `exit()` leaves the
   REPL.
-- Agents' tool calls are traced to stderr.
+* Agents' tool calls are traced to stderr.
 
 REPL commands:
 

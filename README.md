@@ -35,9 +35,10 @@ editor("Rewrite the text in under 20 words.", text=draft)
 
 ## Try it in your browser
 
-The [playground](playground) runs alang in your browser, with lessons that
-walk through the language and a trace that shows what each agent does.
-It works offline with a demo model, or with your own API key. To run it
+The [playground](https://agentlanguage.github.io/alang/) runs alang in your
+browser, with lessons that walk through the language and a trace that shows
+what each agent does. It works offline with a demo model, or with your own
+API key. Open it at https://agentlanguage.github.io/alang/, or run it
 locally:
 
 ```sh
@@ -318,11 +319,11 @@ arguments, or as a dict, which makes it easy to share settings:
 `agent(base | {"instructions": "..."})`. An agent takes its name from the variable
 it is assigned to.
 
-- `researcher("question")` runs a task and returns the answer. Each call
+* `researcher("question")` runs a task and returns the answer. Each call
   starts fresh.
-- `researcher.chat("...")` keeps the conversation going between calls.
-- `researcher.copy(model="gemini-4-neon")` makes a copy with some settings changed.
-- An agent can be a tool of another agent, which lets it delegate.
+* `researcher.chat("...")` keeps the conversation going between calls.
+* `researcher.copy(model="gemini-4-neon")` makes a copy with some settings changed.
+* An agent can be a tool of another agent, which lets it delegate.
 
 ### Swarms
 
@@ -409,22 +410,22 @@ it, such as Antigravity. See [editors/vscode](editors/vscode/README.md).
 
 ## TODO
 
-- **Workspace directory.** A setting (a flag or `ALANG_WORKSPACE`) for the
+* **Workspace directory.** A setting (a flag or `ALANG_WORKSPACE`) for the
   folder a program works in. `fs`, `bash`, `read`, `write` and `load` would
   resolve paths against it instead of the current directory.
-- **Custom storage.** Let `fs` and `read`/`write` run on other backends, such
+* **Custom storage.** Let `fs` and `read`/`write` run on other backends, such
   as memory, a database or cloud storage, behind one interface, so agents
   can work on files that aren't on local disk.
-- **Sandboxed file system.** Enforce the `fs` boundary in the operating
+* **Sandboxed file system.** Enforce the `fs` boundary in the operating
   system (a container, a chroot or a mount namespace) rather than only by
   checking paths, and add limits on file size and count.
-- **Sandboxed bash.** Run `bash` in an isolated environment with no network
+* **Sandboxed bash.** Run `bash` in an isolated environment with no network
   by default, a read-only view of the workspace, and limits on CPU, memory
   and time, so it is safe to give to any agent.
-- **HTTP client.** A builtin for HTTP requests (`http.get`, `http.post`, …)
+* **HTTP client.** A builtin for HTTP requests (`http.get`, `http.post`, …)
   that returns status, headers and body, and can be given to agents as a
   tool, with an allowlist of hosts it may reach.
-- **Policy management.** One place to declare what a program and its agents
+* **Policy management.** One place to declare what a program and its agents
   may do: which tools, models, files, hosts and commands are allowed, with
   spending and rate limits, and which actions need a human to approve them.
   The runtime would enforce the policy and log every decision.
@@ -433,31 +434,31 @@ it, such as Antigravity. See [editors/vscode](editors/vscode/README.md).
 
 You can build:
 
-- Assistants that use tools: your own functions, files in a folder you
+* Assistants that use tools: your own functions, files in a folder you
   choose, shell commands, and MCP servers.
-- Coding agents that read a code base, write docs, run tests and report
+* Coding agents that read a code base, write docs, run tests and report
   what failed.
-- Teams of agents: a lead that hands work to helpers, reviewers that run at
+* Teams of agents: a lead that hands work to helpers, reviewers that run at
   the same time, step-by-step pipelines, and planners that split a big task
   into smaller ones.
-- Agents that check their own work: they revise until a critic approves,
+* Agents that check their own work: they revise until a critic approves,
   retry when a call fails, switch to another model, or ask again when the
   answer is not valid JSON.
-- Batch jobs that process many documents in parallel, with limits and
+* Batch jobs that process many documents in parallel, with limits and
   timeouts.
-- Chats that remember earlier messages while the program runs, and scripts
+* Chats that remember earlier messages while the program runs, and scripts
   that stop and ask a person for input.
-- Programs that use Claude and Gemini together.
+* Programs that use Claude and Gemini together.
 
 You can't build yet:
 
-- Agents that call web APIs directly. There is no HTTP client yet. Use an
+* Agents that call web APIs directly. There is no HTTP client yet. Use an
   MCP server or a shell command instead.
-- Long-term memory. Chat history is lost when the program exits. You can
+* Long-term memory. Chat history is lost when the program exits. You can
   save it to files or an MCP server yourself. There are no embeddings or
   vector search.
-- Agents that work with images, audio or PDFs. Everything is text.
-- Streaming or real-time agents. You get the answer when the agent is
+* Agents that work with images, audio or PDFs. Everything is text.
+* Streaming or real-time agents. You get the answer when the agent is
   done, not word by word.
-- Guaranteed structured output. You can ask for JSON and parse it, but the
+* Guaranteed structured output. You can ask for JSON and parse it, but the
   model is not forced to follow a schema.
