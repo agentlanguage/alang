@@ -13,11 +13,11 @@ def word_count(text: str) -> int:
     "Counts the words in a text."
     len(text.split())
 
-@agent
-def editor():
-    """Tightens prose."""
-    system = "You are a meticulous editor."
-    tools = [word_count]
+editor = agent(
+    description="Tightens prose.",
+    system="You are a meticulous editor.",
+    tools=[word_count],
+)
 
 editor("Rewrite this in under 20 words.", text=draft)
 ```
@@ -101,23 +101,24 @@ def search(query: str, limit: int = 5) -> list:
         query: what to look for
         limit: maximum number of results
     """
-    ...
+    pass   # look it up
 ```
 
 ### Agents
 
 ```python
-@agent
-def researcher():
-    """Finds facts."""
-    system = "You are a careful researcher."
-    tools = [search]
-    effort = "high"
+researcher = agent(
+    description="Finds facts.",
+    system="You are a careful researcher.",
+    tools=[search],
+    effort="high",
+)
 ```
 
-An agent is a function marked with `@agent`, the same way a tool is marked
-with `@tool`. The docstring describes the agent, and each assignment in the
-body sets one of its settings.
+An agent is a value built from its settings. Pass them as keyword
+arguments, or as a dict, which makes it easy to share settings:
+`agent(base | {"system": "..."})`. An agent takes its name from the variable
+it is assigned to.
 
 - `researcher("question")` runs a task and returns the answer. Each call
   starts fresh.
@@ -136,14 +137,14 @@ supervisor(lead, writer, tester)     # the lead delegates to the others
 roundrobin(optimist, skeptic)        # the agents take turns discussing
 ```
 
-You can also define them with `@swarm`, like agents:
+Or build one from settings, like an agent:
 
 ```python
-@swarm
-def review():
-    agents = [security, style, perf]
-    mode = "parallel"
-    combine = summarizer
+review = swarm(
+    agents=[security, style, perf],
+    mode="parallel",
+    combine=summarizer,
+)
 ```
 
 ### Concurrency
@@ -154,7 +155,7 @@ def review():
 summaries = await [spawn summarizer(d) for d in docs]
 
 job = spawn researcher("a deep question")
-...
+# ... other work ...
 answer = await job
 ```
 
@@ -168,9 +169,7 @@ task in `try` to keep going despite failures.
 repo = fs(".")                       # read-only file tools, kept inside "."
 repo.grep("TODO")
 
-@agent
-def fixer():
-    tools = [fs(".", write=True), bash]
+fixer = agent(tools=[fs(".", write=True), bash])
 ```
 
 `fs` gives an agent tools to read, search and (with `write=True`) edit files,
@@ -180,13 +179,9 @@ commands. It has no such limits, so only give it to agents you trust.
 ### MCP
 
 ```python
-mcp memory:
-    command = "npx"
-    args = ["-y", "@modelcontextprotocol/server-memory"]
+memory = mcp(command="npx", args=["-y", "@modelcontextprotocol/server-memory"])
 
-@agent
-def archivist():
-    tools = [memory]
+archivist = agent(tools=[memory])
 ```
 
 Remote servers work too: set `url` instead of `command`.

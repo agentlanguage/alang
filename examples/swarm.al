@@ -1,47 +1,41 @@
 # Agent swarms. Needs ANTHROPIC_API_KEY.
 
-@agent
-def optimist():
-    system = "You argue for the idea. Two sentences."
-    model = "claude-sonnet-5"
+optimist = agent(
+    system="You argue for the idea. Two sentences.",
+    model="claude-sonnet-5",
+)
 
-@agent
-def skeptic():
-    system = "You argue against the idea. Two sentences."
-    model = "claude-sonnet-5"
+skeptic = agent(
+    system="You argue against the idea. Two sentences.",
+    model="claude-sonnet-5",
+)
 
-@agent
-def judge():
-    system = "You weigh the arguments and give a one-paragraph verdict."
+judge = agent(
+    system="You weigh the arguments and give a one-paragraph verdict.",
+)
 
 # parallel: every member gets the same input; combine merges the results
-@swarm
-def debate():
-    agents = [optimist, skeptic]
-    mode = "parallel"
-    combine = judge
+debate = swarm(agents=[optimist, skeptic], mode="parallel", combine=judge)
 
 print(debate("Should we rewrite our backend in Rust?"))
 
 # pipeline: each member's output is the next member's input
-@agent
-def outliner():
-    system = "Turn the topic into a five-point outline, one line per point."
-@agent
-def writer():
-    system = "Expand the input into prose of at most 150 words."
+outliner = agent(
+    system="Turn the topic into a five-point outline, one line per point.",
+)
+writer = agent(system="Expand the input into prose of at most 150 words.")
 
 blog = pipeline(outliner, writer)
 print(blog("Why functional languages suit agent orchestration"))
 
 # supervisor: the lead delegates to the workers, which it sees as tools
-@agent
-def researcher():
-    """Finds facts about a topic."""
-    system = "You list at most five key facts, one line each."
-@agent
-def lead():
-    system = "Delegate research to your team once, then write the final answer yourself."
+researcher = agent(
+    description="Finds facts about a topic.",
+    system="You list at most five key facts, one line each.",
+)
+lead = agent(
+    system="Delegate research to your team once, then write the final answer yourself.",
+)
 
 team = supervisor(lead, researcher, writer)
 print(team("Write a 100-word explainer on the Model Context Protocol."))

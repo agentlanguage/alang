@@ -8,8 +8,8 @@ big = 1_000_000
 ratio = 3.14
 tiny = 1.5e-3
 flags = [True, False, None]
-math = (7 // 2, -7 % 3, 2 ** 10, 7 / 2, 0 < n <= 100, n != 3)
-ok = n in [1, 2] or n not in (3, 4) and not (n is None)
+math = [7 // 2, -7 % 3, 2 ** 10, 7 / 2, 0 < n <= 100, n != 3]
+ok = n in [1, 2] or n not in [3, 4] and not (n is None)
 grade = "big" if n > 10 else "small"
 
 # strings
@@ -68,33 +68,35 @@ def word_count(text: str) -> int:
 
 @tool("Searches the knowledge base.")
 def search(query: str, limit: int = 5) -> list:
-    ...
+    [f"{query} result {i}" for i in range(limit)]
 
 # agents, swarms, MCP
-@agent
-def writer():
-    """Expands outlines into prose."""
-    system = "You write clear prose."   # a comment with a "quote" and 'apostrophe'
-    tools = [word_count, search]
-    model = "claude-opus-5"
-    max_turns = 20
-    max_tokens = 16000
-    effort = "high"
+writer = agent(
+    description="Expands outlines into prose.",
+    system="You write clear prose.",   # a comment with a "quote" and 'apostrophe'
+    tools=[word_count, search],
+    model="claude-opus-5",
+    max_turns=20,
+    max_tokens=16000,
+    effort="high",
+)
 
-@swarm
-def review():
-    agents = [writer, editor]
-    mode = "parallel"
-    combine = lambda results: join(values(results), "\n")
+review = swarm(
+    agents=[writer, editor],
+    mode="parallel",
+    combine=lambda results: join(values(results), "\n"),
+)
 
-mcp fs:
-    command = "npx"
-    args = ["-y", "@modelcontextprotocol/server-filesystem", "."]
-    env = {"DEBUG": "0"}
+files = mcp(
+    command="npx",
+    args=["-y", "@modelcontextprotocol/server-filesystem", "."],
+    env={"DEBUG": "0"},
+)
 
-mcp remote:
-    url = "https://example.com/mcp"
-    headers = {"Authorization": f"Bearer {env('TOKEN')}"}
+remote = mcp(
+    url="https://example.com/mcp",
+    headers={"Authorization": f"Bearer {env('TOKEN')}"},
+)
 
 # concurrency
 job = spawn writer("Draft a haiku.")

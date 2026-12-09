@@ -123,10 +123,9 @@ func TestErrors(t *testing.T) {
 		{"[1][5]", "out of range"},
 		{"def f():\nreturn 1", "indented block"},
 		{"assert(1 == 2, 'math')", "assertion failed: math"},
-		{"agent a:\n    system = 'x'", "write `@agent` above `def a():`"},
-		{"@agent\ndef a():\n    sytem = 'x'", `unknown field "sytem"`},
-		{"@agent\ndef a(x):\n    system = x", "takes no parameters"},
-		{"@agent\ndef a():\n    return 1", "return is not allowed"},
+		{"agent a:\n    system = 'x'", "write `a = agent(...)`"},
+		{"a = agent(sytem='x')", `unknown field "sytem"`},
+		{"a = agent('x')", "keyword arguments or a dict"},
 	}
 	for _, tt := range tests {
 		_, err := New(nil).Eval(context.Background(), tt.src)
@@ -189,29 +188,23 @@ def search(query: str, limit: int | None = 5, tags: list[str] = []) -> str | Non
 	}
 }
 
-func TestDecoratedAgents(t *testing.T) {
+func TestAgentConstruction(t *testing.T) {
 	in := New(nil)
 	got := eval(t, in, `
-@agent
-def writer():
-    """Writes haiku."""
-    _style = "terse"
-    system = f"You write {_style} haiku."
-    effort = "low" if True else "high"
+base = {"model": "m1", "effort": "high"}
+writer = agent(base, description="Writes haiku.", effort="low")
+critic = agent(base | {"system": "harsh"})
+fixed = agent(name="explicit")
+alias = writer
+fast = writer.with(model="m2")
+studio = swarm(agents=[writer, critic], mode="roundrobin")
+chain = pipeline(writer, critic)
 
-@agent
-def critic():
-    "Critiques haiku."
-
-@swarm
-def studio():
-    agents = [writer, critic]
-    mode = "roundrobin"
-
-[writer.name, writer.description, writer.system, writer.effort,
- critic.description, studio.name, studio.mode, [a.name for a in studio.agents]]
+[writer.name, writer.description, writer.model, writer.effort, critic.name, critic.system,
+ fixed.name, alias.name, fast.name, studio.name, chain.name, parallel(writer, critic).name,
+ agent().name]
 `)
-	want := `["writer", "Writes haiku.", "You write terse haiku.", "low", "Critiques haiku.", "studio", "roundrobin", ["writer", "critic"]]`
+	want := `["writer", "Writes haiku.", "m1", "low", "critic", "harsh", "explicit", "writer", "fast", "studio", "chain", "parallel", "agent"]`
 	if Repr(got) != want {
 		t.Errorf("got  %s\nwant %s", Repr(got), want)
 	}
@@ -271,16 +264,14 @@ def add(a: int, b: int) -> int:
 def persona(prompt):
     f"You are terse. Task length: {len(prompt)}"
 
-@agent
-def calc():
-    """Does arithmetic."""
-    system = "calc"
-    tools = [add]
-    model = "claude-sonnet-5"
+calc = agent(
+    description="Does arithmetic.",
+    system="calc",
+    tools=[add],
+    model="claude-sonnet-5",
+)
 
-@agent
-def writer():
-    system = persona
+writer = agent(system=persona)
 `)
 	if v := eval(t, in, `calc('call add {"a": 2, "b": 3}')`); v != "tool said: 5" {
 		t.Errorf("tool call: %v", v)
@@ -333,19 +324,10 @@ func TestSwarms(t *testing.T) {
 	var mu sync.Mutex
 	in := New(fakeLLM(&log, &mu))
 	eval(t, in, `
-@agent
-def a():
-    system = "A"
-@agent
-def b():
-    system = "B"
-@agent
-def boss():
-    system = "boss"
-@swarm
-def chain():
-    agents = [a, b]
-    mode = "pipeline"
+a = agent(system="A")
+b = agent(system="B")
+boss = agent(system="boss")
+chain = swarm(agents=[a, b], mode="pipeline")
 both = parallel(a, b)
 merged = parallel(a, b, combine=lambda r: join(values(r), " | "))
 team = supervisor(boss, a, b)
@@ -406,9 +388,7 @@ func TestMCP(t *testing.T) {
 		t.Errorf("only: %v", v)
 	}
 	eval(t, in, `
-@agent
-def greeter():
-    tools = [svc]
+greeter = agent(tools=[svc])
 `)
 	if v := eval(t, in, `greeter('call greet-user {"name": "bob"}')`); v != "tool said: hello bob" {
 		t.Errorf("agent via mcp: %v", v)
@@ -421,6 +401,7 @@ def greeter():
 
 func TestExamplesParse(t *testing.T) {
 	files, _ := filepath.Glob("../examples/*.al")
+	files = append(files, "../editors/vscode/sample.al")
 	if len(files) == 0 {
 		t.Fatal("no examples found")
 	}

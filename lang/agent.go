@@ -6,9 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/agentlanguage/alang/llm"
 )
@@ -275,6 +275,7 @@ type Agent struct {
 	MaxTokens   int64
 	Effort      string
 
+	named atomic.Bool // set once Name is given or inferred
 	mu    sync.Mutex
 	state any
 	turns []llm.Turn
@@ -282,51 +283,23 @@ type Agent struct {
 
 func (a *Agent) String() string { return fmt.Sprintf("<agent %s>", a.Name) }
 
-// oneFunction reports whether a call is agent(fn) or swarm(fn), as made
-// by the @agent and @swarm decorators.
-func oneFunction(args []Value, kw *Dict) (*Function, bool) {
-	if len(args) != 1 || (kw != nil && len(kw.keys) > 0) {
-		return nil, false
-	}
-	fn, ok := args[0].(*Function)
-	return fn, ok && fn.Expr == nil
+// autoNamer is implemented by values that take the name of the variable
+// they are first assigned to, when they weren't given one: after
+// `researcher = agent(...)`, the agent is named "researcher".
+type autoNamer interface {
+	autoName(name string)
 }
 
-// declFields runs the body of an @agent or @swarm def in a fresh scope and
-// returns its local bindings as constructor fields. The function's name
-// and docstring become the name and description. Locals whose names
-// start with _ are helpers and are not passed on.
-func declFields(ctx context.Context, kind string, fn *Function) (*Dict, error) {
-	if len(fn.Params) > 0 {
-		return nil, fmt.Errorf("@%s def %s() takes no parameters", kind, fn.Name)
+func (a *Agent) autoName(name string) {
+	if a.named.CompareAndSwap(false, true) {
+		a.Name = name
 	}
-	scope := NewEnv(fn.Env)
-	v, err := fn.in.execBlock(ctx, scope, fn.Body)
-	var ret *returnSignal
-	if errors.As(err, &ret) {
-		return nil, fmt.Errorf("@%s def %s(): return is not allowed; assign fields instead", kind, fn.Name)
+}
+
+func (s *Swarm) autoName(name string) {
+	if s.named.CompareAndSwap(false, true) {
+		s.Name = name
 	}
-	if err != nil {
-		return nil, err
-	}
-	names := scope.Names()
-	sort.Strings(names)
-	kw := NewDict()
-	kw.set("name", fn.Name)
-	doc := fn.Doc
-	if s, ok := v.(string); ok && doc == "" && len(names) == 0 {
-		doc = s // the body is only a docstring
-	}
-	if doc != "" {
-		kw.set("description", doc)
-	}
-	for _, n := range names {
-		if !strings.HasPrefix(n, "_") {
-			val, _ := scope.Get(n)
-			kw.set(n, val)
-		}
-	}
-	return kw, nil
 }
 
 var agentFields = map[string]bool{
@@ -352,6 +325,7 @@ func (in *Interp) newAgent(kw *Dict, base *Agent) (*Agent, error) {
 		switch k {
 		case "name":
 			a.Name, err = asString(v, k)
+			a.named.Store(true)
 		case "description":
 			a.Description, err = asString(v, k)
 		case "model":
@@ -561,6 +535,8 @@ type Swarm struct {
 	Lead        Value
 	Combine     Value
 	Rounds      int
+
+	named atomic.Bool
 }
 
 func (s *Swarm) String() string { return fmt.Sprintf("<swarm %s (%s)>", s.Name, s.Mode) }
@@ -576,6 +552,7 @@ func (in *Interp) newSwarm(kw *Dict) (*Swarm, error) {
 		switch k {
 		case "name":
 			s.Name, err = asString(v, k)
+			s.named.Store(true)
 		case "description":
 			s.Description, err = asString(v, k)
 		case "mode":
@@ -600,6 +577,9 @@ func (in *Interp) newSwarm(kw *Dict) (*Swarm, error) {
 		if err != nil {
 			return nil, fmt.Errorf("swarm: %v", err)
 		}
+	}
+	if !s.named.Load() {
+		s.Name = s.Mode // until it is assigned to a variable
 	}
 	for i, m := range s.Members {
 		if _, ok := m.(Callable); !ok {

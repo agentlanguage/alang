@@ -171,10 +171,7 @@ func (p *parser) stmt() Stmt {
 		return p.forStmt()
 	case t.Kind == NAME && (t.Text == "agent" || t.Text == "swarm" || t.Text == "mcp") &&
 		p.peekN(1).Kind == NAME && p.peekN(2).Kind == OP && p.peekN(2).Text == ":":
-		if t.Text != "mcp" {
-			p.fail("`%s %s:` is gone; write `@%s` above `def %s():`", t.Text, p.peekN(1).Text, t.Text, p.peekN(1).Text)
-		}
-		return p.decl()
+		p.fail("`%s %s:` is gone; write `%s = %s(...)` with keyword arguments", t.Text, p.peekN(1).Text, p.peekN(1).Text, t.Text)
 	}
 	s := p.simpleStmt()
 	p.expectNewline()
@@ -399,39 +396,6 @@ func (p *parser) forVars() []string {
 		vars = append(vars, p.expectName().Text)
 	}
 	return vars
-}
-
-func (p *parser) decl() Stmt {
-	kind := p.next()
-	name := p.expectName().Text
-	p.expectOp(":")
-	d := &Decl{Pos: kind.Pos, Kind: kind.Text, Name: name}
-	if p.peek().Kind != NEWLINE {
-		p.fail("expected newline after %s %s:", kind.Text, name)
-	}
-	p.next()
-	if p.peek().Kind != INDENT {
-		p.fail("expected an indented block of fields")
-	}
-	p.next()
-	if t := p.peek(); t.Kind == STRING && p.peekN(1).Kind == NEWLINE {
-		d.Doc = t.Text
-		p.next()
-		p.next()
-	}
-	for p.peek().Kind != DEDENT && p.peek().Kind != EOF {
-		field := p.expectName().Text
-		if !p.acceptOp("=") {
-			p.expectOp(":")
-		}
-		d.Fields = append(d.Fields, Arg{Name: field, Value: p.expr()})
-		p.expectNewline()
-		p.skipNewlines()
-	}
-	if p.peek().Kind == DEDENT {
-		p.next()
-	}
-	return d
 }
 
 // ---- expressions ----

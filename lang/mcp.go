@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync/atomic"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -17,6 +18,13 @@ import (
 type MCPServer struct {
 	*Toolset
 	session *mcp.ClientSession
+	named   atomic.Bool
+}
+
+func (s *MCPServer) autoName(name string) {
+	if s.named.CompareAndSwap(false, true) {
+		s.Name = name
+	}
 }
 
 func (s *MCPServer) String() string {
@@ -30,7 +38,7 @@ func (in *Interp) connectMCP(ctx context.Context, kw *Dict) (*MCPServer, error) 
 	if kw == nil {
 		return nil, fmt.Errorf("mcp: expected command=... or url=...")
 	}
-	name := "mcp"
+	name, named := "mcp", false
 	var command, url string
 	var args []string
 	var env []string
@@ -41,6 +49,7 @@ func (in *Interp) connectMCP(ctx context.Context, kw *Dict) (*MCPServer, error) 
 		switch k {
 		case "name":
 			name, err = asString(v, k)
+			named = true
 		case "command":
 			command, err = asString(v, k)
 		case "url":
@@ -97,7 +106,12 @@ func (in *Interp) connectMCP(ctx context.Context, kw *Dict) (*MCPServer, error) 
 		return nil, fmt.Errorf("mcp %s: expected command=... or url=...", name)
 	}
 
-	return in.connectTransport(ctx, name, transport)
+	s, err := in.connectTransport(ctx, name, transport)
+	if err != nil {
+		return nil, err
+	}
+	s.named.Store(named)
+	return s, nil
 }
 
 func (in *Interp) connectTransport(ctx context.Context, name string, transport mcp.Transport) (*MCPServer, error) {

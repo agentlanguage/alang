@@ -843,36 +843,23 @@ func (in *Interp) installBuiltins() {
 		}
 		return nil, fmt.Errorf("tool() takes a function or a description")
 	})
-	in.def("agent", func(ctx context.Context, args []Value, kw *Dict) (Value, error) {
-		if fn, ok := oneFunction(args, kw); ok {
-			fields, err := declFields(ctx, "agent", fn)
-			if err != nil {
-				return nil, err
-			}
-			return in.newAgent(fields, nil)
+	in.def("agent", func(_ context.Context, args []Value, kw *Dict) (Value, error) {
+		cfg, err := config("agent", args, kw)
+		if err != nil {
+			return nil, err
 		}
-		if len(args) > 0 {
-			return nil, fmt.Errorf("agent() takes keyword arguments or a def (use @agent)")
-		}
-		return in.newAgent(kw, nil)
+		return in.newAgent(cfg, nil)
 	})
-	in.def("swarm", func(ctx context.Context, args []Value, kw *Dict) (Value, error) {
-		if fn, ok := oneFunction(args, kw); ok {
-			fields, err := declFields(ctx, "swarm", fn)
-			if err != nil {
-				return nil, err
-			}
-			return in.newSwarm(fields)
+	in.def("swarm", func(_ context.Context, args []Value, kw *Dict) (Value, error) {
+		cfg, err := config("swarm", args, kw)
+		if err != nil {
+			return nil, err
 		}
-		if len(args) > 0 {
-			return nil, fmt.Errorf("swarm() takes keyword arguments or a def (use @swarm)")
-		}
-		return in.newSwarm(kw)
+		return in.newSwarm(cfg)
 	})
 	mkSwarm := func(mode string) func(context.Context, []Value, *Dict) (Value, error) {
 		return func(_ context.Context, args []Value, kw *Dict) (Value, error) {
 			d := NewDict()
-			d.set("name", mode)
 			d.set("mode", mode)
 			d.set("agents", NewList(args...))
 			if kw != nil {
@@ -891,21 +878,22 @@ func (in *Interp) installBuiltins() {
 			return nil, fmt.Errorf("supervisor(lead, worker, ...) needs a lead and at least one worker")
 		}
 		d := NewDict()
-		d.set("name", "supervisor")
 		d.set("mode", "supervisor")
 		d.set("lead", args[0])
 		d.set("agents", NewList(args[1:]...))
 		return in.newSwarm(d)
 	})
 	in.def("mcp", func(ctx context.Context, args []Value, kw *Dict) (Value, error) {
-		if len(args) > 0 {
-			return nil, fmt.Errorf("mcp() takes keyword arguments: command=..., args=[...] or url=...")
-		}
-		s, err := in.connectMCP(ctx, kw)
+		cfg, err := config("mcp", args, kw)
 		if err != nil {
 			return nil, err
 		}
-		fmt.Fprintf(in.Err, "mcp %s: connected (%d tools)\n", s.Name, len(s.tools))
+		s, err := in.connectMCP(ctx, cfg)
+		if err != nil {
+			return nil, err
+		}
+		target := kwArg(cfg, "url", kwArg(cfg, "command", nil))
+		fmt.Fprintf(in.Err, "mcp: connected to %s (%d tools)\n", Str(target), len(s.tools))
 		return s, nil
 	})
 	in.Builtins.Set("bash", bashTool("", bashTimeout))
@@ -929,6 +917,26 @@ func (in *Interp) installBuiltins() {
 		}
 		return res.Text, nil
 	})
+}
+
+// config returns the settings for agent(), swarm() or mcp(): keyword
+// arguments, a single dict, or a dict followed by keywords that override it.
+func config(name string, args []Value, kw *Dict) (*Dict, error) {
+	if len(args) == 0 {
+		return kw, nil
+	}
+	d, ok := args[0].(*Dict)
+	if len(args) > 1 || !ok {
+		return nil, fmt.Errorf("%s() takes keyword arguments or a dict of settings", name)
+	}
+	if kw == nil {
+		return d, nil
+	}
+	d = d.copy()
+	for _, k := range kw.keys {
+		d.set(k, kw.m[k])
+	}
+	return d, nil
 }
 
 func reverse(xs []Value) {

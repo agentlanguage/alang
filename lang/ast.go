@@ -161,15 +161,6 @@ type (
 		Doc        string
 		Decorators []Expr
 	}
-	// Decl is the `mcp NAME:` block form.
-	// It desugars to NAME = kind(name="NAME", field=value, ...).
-	Decl struct {
-		Pos    Pos
-		Kind   string
-		Name   string
-		Doc    string
-		Fields []Arg
-	}
 )
 
 func (n *Ident) P() Pos         { return n.Pos }
@@ -196,4 +187,3 @@ func (n *Pass) P() Pos          { return n.Pos }
 func (n *IfStmt) P() Pos        { return n.Pos }
 func (n *ForStmt) P() Pos       { return n.Pos }
 func (n *Def) P() Pos           { return n.Pos }
-func (n *Decl) P() Pos          { return n.Pos }

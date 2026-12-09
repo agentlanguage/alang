@@ -24,12 +24,12 @@ def editor_system(prompt):
     Use word_count to check length limits.
     """
 
-@agent
-def editor():
-    """Tightens prose to a word limit."""
-    system = editor_system
-    tools = [word_count, today]
-    effort = "medium"
+editor = agent(
+    description="Tightens prose to a word limit.",
+    system=editor_system,
+    tools=[word_count, today],
+    effort="medium",
+)
 
 draft = """
     Agents are programs that use a language model in a loop, deciding which

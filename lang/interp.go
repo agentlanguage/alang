@@ -222,32 +222,15 @@ func (in *Interp) exec(ctx context.Context, env *Env, s Stmt) (Value, error) {
 		}
 		env.Set(s.Name, v)
 		return nil, nil
-	case *Decl:
-		ctor, _ := in.Builtins.Get(s.Kind)
-		kw := NewDict()
-		kw.set("name", s.Name)
-		if s.Doc != "" {
-			kw.set("description", s.Doc)
-		}
-		for _, f := range s.Fields {
-			v, err := in.eval(ctx, env, f.Value)
-			if err != nil {
-				return nil, err
-			}
-			kw.set(f.Name, v)
-		}
-		v, err := in.call(ctx, s.Pos, ctor, nil, kw)
-		if err != nil {
-			return nil, err
-		}
-		env.Set(s.Name, v)
-		return nil, nil
 	}
 	return nil, errorf(s.P(), "unknown statement %T", s)
 }
 
 func (in *Interp) bind(env *Env, pos Pos, names []string, v Value) error {
 	if len(names) == 1 {
+		if n, ok := v.(autoNamer); ok {
+			n.autoName(names[0])
+		}
 		env.Set(names[0], v)
 		return nil
 	}

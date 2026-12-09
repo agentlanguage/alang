@@ -76,13 +76,9 @@ def  lambda  if  elif  else  for  in  return  and  or  not
 True  False  None  pass  is  spawn
 ```
 
-Some identifiers are soft keywords. They are keywords only in certain
-contexts, and are ordinary names everywhere else:
-
-| Word | Special when |
-|---|---|
-| `mcp` | at the start of a statement and followed by `NAME ":"`, where it begins an [MCP declaration](#36-mcp-declarations) |
-| `await` | followed by the start of an operand, where it acts as a prefix operator (§13.2). Otherwise `await` is the builtin function, as in `await(x, timeout=5)`. |
+`await` is a soft keyword. When it is followed by the start of an operand,
+it is a prefix operator (§13.2). Otherwise it is the builtin function, as in
+`await(x, timeout=5)`.
 
 ### 2.5 Numeric literals
 
@@ -149,7 +145,7 @@ block      = simple_stmt
 statement  = compound_stmt | simple_stmt
 simple_stmt = small_stmt NEWLINE
 small_stmt = assignment | return_stmt | "pass" | expr_stmt
-compound_stmt = def_stmt | decorated | if_stmt | for_stmt | declaration
+compound_stmt = def_stmt | decorated | if_stmt | for_stmt
 ```
 
 A block after `:` may be written on the same line, as in `if x: y`.
@@ -169,6 +165,8 @@ exprlist    = expr { "," expr } [ "," ]
 - With several targets, the right-hand side must be a list (or other iterable
   value) of exactly that length, and it is destructured: `a, b = b, a`.
 - An `exprlist` with a comma evaluates to a list, so `1, 2` is `[1, 2]`.
+- Assigning an agent, swarm or MCP server that has no name to a single name
+  gives it that name (§10.1).
 
 ### 3.3 Function definitions
 
@@ -264,38 +262,6 @@ Notes:
 - `f(x for x in xs)` passes a list built by the comprehension as the single
   argument.
 
-### 3.6 MCP declarations
-
-```
-declaration = "mcp" NAME ":" NEWLINE INDENT
-              [ STRING NEWLINE ]
-              { NAME ("=" | ":") expr NEWLINE }
-              DEDENT
-```
-
-A declaration is sugar for a call to `mcp`:
-
-```python
-mcp memory:
-    """Long-term memory."""
-    command = "npx"
-    args: ["-y", "@modelcontextprotocol/server-memory"]
-```
-
-is equivalent to
-
-```python
-memory = mcp(name="memory", description="Long-term memory.",
-             command="npx", args=["-y", "@modelcontextprotocol/server-memory"])
-```
-
-The optional leading string becomes `description`. A field may be written
-`f = expr` or `f: expr`. Field expressions are evaluated in order, in the
-enclosing scope.
-
-Agents and swarms are defined with decorated functions instead (§10.1,
-§11). The old forms `agent NAME:` and `swarm NAME:` are syntax errors.
-
 ## 4. Values and types
 
 Every value has one of the types below. `type(v)` returns the name in the
@@ -313,9 +279,9 @@ first column.
 | `function` | user-defined function or lambda | `def`, `lambda` |
 | `builtin` | built-in function or bound method | |
 | `tool` | a callable with a JSON schema, offered to models | `tool(...)`, `@tool` |
-| `agent` | an LLM agent | `agent(...)`, `@agent def` |
-| `swarm` | a group of agents | `swarm(...)`, `@swarm def`, `pipeline(...)`, ... |
-| `mcp` | a connected MCP server (a toolset) | `mcp(...)`, `mcp NAME:` |
+| `agent` | an LLM agent | `agent(...)` |
+| `swarm` | a group of agents | `swarm(...)`, `pipeline(...)`, ... |
+| `mcp` | a connected MCP server (a toolset) | `mcp(...)` |
 | `toolset` | a named collection of tools | `fs(...)` |
 | `future` | the eventual result of a spawned task | `spawn expr` |
 | `stream` | a lazy sequence of results | `as_completed(...)` |
@@ -398,8 +364,7 @@ Statements produce values:
 - An expression statement's value is the expression's value.
 - `if` evaluates to the value of the branch it takes, or `None` when no branch
   is taken.
-- Assignment, `def`, `for`, `pass` and `mcp` declarations evaluate to
-  `None`. (Declarations and `def` also bind their name.)
+- Assignment, `def`, `for` and `pass` evaluate to `None`.
 - A block's value is the value of its last statement.
 
 A function returns the value of `return`, or else the value of its body's
@@ -665,40 +630,44 @@ A program calls a tool like a function: `t(a, b)` or `t(a=1)`.
 ### 10.1 Definition
 
 ```python
-@agent
-def NAME():
-    """description"""
-    model = "claude-opus-5"
-    system = "..."
-    tools = [...]
-    max_turns = 20
-    max_tokens = 16000
-    effort = "high"
+researcher = agent(
+    description="Finds facts.",
+    model="claude-opus-5",
+    system="You are a careful researcher.",
+    tools=[search],
+    max_turns=20,
+    max_tokens=16000,
+    effort="high",
+)
 ```
 
-`@agent` applied to a `def` calls `agent(fn)`. This runs the function's body
-once, in a new scope, and creates the agent from the result:
+Agents, swarms and MCP servers are built by calling their constructor with
+settings. Settings may be given in three ways:
 
-- The function's name becomes `name`, and its docstring becomes
-  `description`. A body that consists only of a string literal is taken as
-  the description.
-- Every name bound in the body becomes a field of the same name, so
-  `system = "..."` sets `system`. An explicit `name = ...` or
-  `description = ...` overrides the function's name or docstring.
-- Names that start with `_` are local helpers and are not fields.
-- The function must take no parameters, and its body must not use
-  `return`.
+- as keyword arguments: `agent(system="...", tools=[...])`,
+- as one dict: `agent({"system": "...", "tools": [...]})`,
+- as a dict followed by keywords, which override it:
+  `agent(base, system="...")`.
 
-Body statements are ordinary statements, so fields can be computed with
-`if`, loops and helper variables. The decorated name is bound to the agent,
-not to the function.
+A dict makes settings easy to share and compute:
+`[agent(base | {"system": p}) for p in prompts]`.
 
-The keyword form `agent(name=..., system=..., ...)` creates an agent
-directly. The fields are:
+**Naming.** When a constructor is called without `name`, the value is
+unnamed. The first time an unnamed value is assigned to a single name, it
+takes that name: after `researcher = agent(...)`, `researcher.name` is
+`"researcher"`. Later assignments (`alias = researcher`) don't rename it. An
+unnamed agent is called `agent` until it is assigned; an unnamed swarm is
+called by its mode (`pipeline`, `parallel`, …). `a.with(...)` returns an
+unnamed copy that keeps `a`'s name until it is assigned.
+
+The block forms `agent NAME:`, `swarm NAME:` and `mcp NAME:` from earlier
+versions are syntax errors.
+
+The agent settings are:
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | str | `"agent"` | the name used in traces and when the agent is a tool |
+| `name` | str | the variable it is assigned to | the name used in traces and when the agent is a tool |
 | `description` | str | `""` | describes the agent when it is delegated to |
 | `model` | str | the interpreter's default (§16.3) | model ID; names starting with `gemini-` use Gemini |
 | `system` | str or function | `""` | system prompt (see below) |
@@ -775,18 +744,17 @@ into one callable. A swarm can be used anywhere an agent can, including as a
 tool.
 
 ```python
-@swarm
-def NAME():
-    """description"""
-    agents = [a, b, c]        # also accepted: members
-    mode = "pipeline"         # pipeline | parallel | supervisor | roundrobin
-    lead = boss               # supervisor mode
-    combine = summarizer      # parallel mode, optional
-    rounds = 2                # roundrobin mode
+review = swarm(
+    description="Reviews code.",
+    agents=[a, b, c],          # also accepted: members
+    mode="pipeline",           # pipeline | parallel | supervisor | roundrobin
+    lead=boss,                 # supervisor mode
+    combine=summarizer,        # parallel mode, optional
+    rounds=2,                  # roundrobin mode
+)
 ```
 
-`@swarm` works like `@agent` (§10.1): the body's bindings become the fields
-of `swarm(...)`.
+Settings and naming work as for agents (§10.1).
 
 Calling a swarm with `s(*parts, **sections)` builds the prompt as for agents
 and then runs according to `mode`:
@@ -829,16 +797,17 @@ When looking up a tool by attribute, `_` in the attribute name also matches
 ### 12.2 MCP servers
 
 ```python
-mcp NAME:
-    command = "npx"                  # stdio transport ...
-    args = ["-y", "some-server"]
-    env = {"KEY": "value"}           # added to the inherited environment
-    # url = "https://host/mcp"       # ... or streamable HTTP
-    # headers = {"Authorization": "Bearer ..."}
-    description = "..."
+memory = mcp(
+    command="npx",                   # stdio transport ...
+    args=["-y", "some-server"],
+    env={"KEY": "value"},            # added to the inherited environment
+    # url="https://host/mcp",        # ... or streamable HTTP
+    # headers={"Authorization": "Bearer ..."},
+    description="...",
+)
 ```
 
-`mcp(...)` connects at once. Exactly one of `command` and `url` must be given.
+Settings and naming work as for agents (§10.1). `mcp(...)` connects at once. Exactly one of `command` and `url` must be given.
 The result is a toolset (with `type()` `mcp`) containing the server's
 tools, plus a `close()` method.
 

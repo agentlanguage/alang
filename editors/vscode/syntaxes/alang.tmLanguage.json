@@ -14,7 +14,10 @@
     "statement": {
       "patterns": [
         {
-          "include": "#block-declaration"
+          "include": "#constructor-definition"
+        },
+        {
+          "include": "#block-field"
         },
         {
           "include": "#function-declaration"
@@ -70,32 +73,8 @@
         }
       }
     },
-    "block-declaration": {
-      "name": "meta.block.declaration.alang",
-      "begin": "^([ \\t]*)(mcp)[ \\t]+([A-Za-z_][A-Za-z0-9_]*)[ \\t]*(:)",
-      "beginCaptures": {
-        "2": {
-          "name": "storage.type.$2.alang"
-        },
-        "3": {
-          "name": "entity.name.type.$2.alang"
-        },
-        "4": {
-          "name": "punctuation.section.block.begin.alang"
-        }
-      },
-      "end": "^(?=[ \\t]*[^ \\t\\r\\n#])(?!\\1[ \\t]+[^ \\t\\r\\n])",
-      "patterns": [
-        {
-          "include": "#block-field"
-        },
-        {
-          "include": "#statement"
-        }
-      ]
-    },
     "block-field": {
-      "match": "^[ \\t]+(system|tools|model|max_turns|max_tokens|effort|agents|mode|combine|lead|rounds|command|args|url|headers|env|description|name|members|schema)[ \\t]*(=)(?!=)",
+      "match": "(?<![A-Za-z0-9_.])(system|tools|model|max_turns|max_tokens|effort|agents|mode|combine|lead|rounds|command|args|url|headers|env|description|name|members)[ \\t]*(=)(?!=)",
       "captures": {
         "1": {
           "name": "variable.other.property.alang"
@@ -720,6 +699,20 @@
           "include": "#expression"
         }
       ]
+    },
+    "constructor-definition": {
+      "match": "^[ \\t]*([A-Za-z_][A-Za-z0-9_]*)[ \\t]*(=)[ \\t]*(agent|swarm|mcp)(?=[ \\t]*\\()",
+      "captures": {
+        "1": {
+          "name": "entity.name.type.alang"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.alang"
+        },
+        "3": {
+          "name": "storage.type.$3.alang"
+        }
+      }
     }
   }
 }

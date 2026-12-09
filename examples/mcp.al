@@ -1,19 +1,20 @@
 # MCP servers are built in. Needs ANTHROPIC_API_KEY and npx.
 # (Files and shell commands don't need MCP: see fs() and bash in files.al.)
 
-mcp memory:
-    command = "npx"
-    args = ["-y", "@modelcontextprotocol/server-memory"]
-    env = {"MEMORY_FILE_PATH": "/tmp/alang-mcp-memory.json"}
+memory = mcp(
+    command="npx",
+    args=["-y", "@modelcontextprotocol/server-memory"],
+    env={"MEMORY_FILE_PATH": "/tmp/alang-mcp-memory.json"},
+)
 
 # a server is a toolset: list its tools, call one as memory.tool_name(...),
 # select some with memory.only(...), or hand all of them to an agent
 print([t.name for t in memory.tools])
 
-@agent
-def archivist():
-    system = "You keep a knowledge graph with your tools. Store facts as entities, relations and observations."
-    tools = [memory]
+archivist = agent(
+    system="You keep a knowledge graph with your tools. Store facts as entities, relations and observations.",
+    tools=[memory],
+)
 
 print(archivist("Remember: Ada Lovelace wrote the first published program, for Babbage's Analytical Engine."))
 print(archivist("What do you know about Ada Lovelace? Answer from the graph only."))
