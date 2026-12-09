@@ -171,9 +171,9 @@ Swarms combine agents:
 ```python
 pipeline(drafter, reviewer)          # each output feeds the next agent
 parallel(security, style, perf)      # all run at once on the same input
-distribute(researcher, max_agents=5, max_concurrency=2)
-                                     # splits the input into subtasks and
-                                     # runs them, two at a time
+distribute(researcher, max_agents=5, max_concurrency=2, summarizer=writer)
+                                     # splits the input into subtasks, runs
+                                     # them two at a time, then summarizes
 ```
 
 Or build one from settings, like an agent:

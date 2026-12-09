@@ -368,9 +368,10 @@ w = agent(instructions="W")
 v = agent(instructions="V", description="Checks facts.")
 planner = agent(instructions="plan")
 one = distribute(w, lead=planner, max_agents=2)
-two = distribute(w, v, lead=planner, combine=lambda rs: join([r.agent + ":" + r.output for r in rs], " | "))
+two = distribute(w, v, lead=planner, summarizer=lambda rs: join([r.agent + ":" + r.output for r in rs], " | "))
 split = distribute(w, lead=lambda s: s.split(","), max_concurrency=1)
 auto = distribute(w)
+digest = distribute(w, lead=lambda s: s.split(","), summarizer=agent(instructions="S"))
 `)
 	got := eval(t, in, `one("""Research.
 call assign {"task": "part 1"}
@@ -408,9 +409,18 @@ call assign {"task": "check", "agent": "v"}""")`)
 		t.Errorf("default planner events = %+v", events)
 	}
 
+	// an agent summarizer gets every subtask's result
+	if v := Str(eval(t, in, `digest("a,b")`)); !strings.HasPrefix(v, "[S] Task:\na,b") ||
+		!strings.Contains(v, `<result from="w" task="b">`+"\n[W] b (turn 1)") {
+		t.Errorf("summarizer: %s", v)
+	}
+
 	for src, msg := range map[string]string{
 		`distribute(w, max_agents=0)`:                                "max_agents must be at least 1",
 		`parallel(w, max_agents=2)`:                                  "only applies to distribute",
+		`parallel(w, summarizer=w)`:                                  "summarizer only applies to distribute",
+		`distribute(w, combine=w)`:                                   "combine only applies to parallel",
+		`distribute(w, summarizer=1)`:                                "summarizer must be an agent or a function",
 		`pipeline(w, max_concurrency=2)`:                             "only applies to parallel and distribute",
 		`distribute(w, lead=lambda s: [1, 2, 3], max_agents=2)("x")`: "max_agents is 2",
 	} {
