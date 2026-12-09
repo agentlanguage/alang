@@ -4,6 +4,12 @@ A small language for building with AI agents. It looks like Python, but it is
 functional: values never change, every block produces a value, and data flows
 through pipes. Agents, tools, prompt templates and MCP servers are built in.
 
+alang is functional but not pure. Functions are values (lambdas, closures,
+`partial`), and there is no `while`, `break` or class; you use comprehensions,
+pipes and recursion instead. Side effects are not restricted, though: `print`,
+file and shell tools, and agent calls can happen anywhere, and a name can be
+rebound to a new value.
+
 > **Note:** alang is a minimal language for learning the basics of agentic
 > applications: agents, tools, prompts, and how agents work together.
 
