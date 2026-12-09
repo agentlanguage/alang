@@ -33,9 +33,12 @@ func terminalApprover() func(ctx context.Context, req *lang.Dict) (lang.Value, e
 		if !tty {
 			return lang.DictOf("allow", false, "message", "there is no terminal to ask for approval"), nil
 		}
-		input, _ := json.Marshal(lang.ToJSON(get("input")))
+		var input strings.Builder
+		enc := json.NewEncoder(&input)
+		enc.SetEscapeHTML(false) // show && and <, not \u0026 and \u003c
+		enc.Encode(lang.ToJSON(get("input")))
 		fmt.Fprintf(os.Stderr, "\n%s wants to use %s (%s):\n  %s\nAllow? [y]es, [n]o, [a]lways for %s: ",
-			agent, tool, lang.Str(get("effect")), clip(string(input), 400), tool)
+			agent, tool, lang.Str(get("effect")), clip(input.String(), 400), tool)
 		answer := make(chan string, 1)
 		go func() {
 			line, _ := lang.ReadLine()
