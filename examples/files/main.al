@@ -14,14 +14,23 @@ print([t.name for t in repo.tools])
 
 # call the tools directly ...
 print(repo.list_dir("examples"))
-print(repo.find_files("*.go", path="llm"))
+print(repo.find_files("*.go", path="internal/llm"))
 print(repo.read_file("README.md", end_line=1))
-for hit in repo.grep("^func Test", glob="*_test.go", path="llm"):
+
+tests = repo.grep(
+    "^func Test",
+    glob="*_test.go",
+    path="internal/llm",
+)
+for hit in tests:
     print(" ", hit)
 
 # ... write to a scratch directory (created if missing) ...
 scratch = fs("/tmp/alang-files-demo", write=True)
-scratch.write_file("notes/todo.md", "- [ ] read the code\n- [ ] write docs\n")
+scratch.write_file(
+    "notes/todo.md",
+    "- [ ] read the code\n- [ ] write docs\n",
+)
 scratch.edit_file("notes/todo.md", "- [ ] read", "- [x] read")
 print(scratch.read_file("notes/todo.md"))
 
@@ -34,23 +43,36 @@ print(sh("find . -type f"))
 # only touch the scratch directory:
 explorer = agent(
     description="Answers questions about the code base.",
-    instructions="Explore the repository with your tools before answering. Cite file paths.",
+    instructions="""
+        Explore the repository with your tools before answering.
+        Cite file paths.
+        """,
     tools=[repo],
 )
 
 scribe = agent(
     instructions="You write concise Markdown documentation files.",
-    tools=[repo.only("read_file", "find_files"), scratch.only("write_file")],
+    tools=[
+        repo.only("read_file", "find_files"),
+        scratch.only("write_file"),
+    ],
 )
 
 # a tester that can run commands (bash is unconfined; see above)
 tester = agent(
     instructions="You run the Go tests and summarize failures in one short paragraph.",
-    tools=[bash.copy(timeout=300), repo.only("read_file", "grep")],
+    tools=[
+        bash.copy(timeout=300),
+        repo.only("read_file", "grep"),
+    ],
 )
 
 if env("ANTHROPIC_API_KEY"):
-    print(explorer("Which builtins does the language have for concurrency, and where are they implemented?"))
-    print(scribe("Read examples/*/main.al and write notes/examples.md with a one-line summary of each."))
+    print(explorer(
+        "Which builtins does the language have for concurrency, and where are they implemented?",
+    ))
+    print(scribe(
+        "Read examples/*/main.al and write notes/examples.md with a one-line summary of each.",
+    ))
     print(scratch.read_file("notes/examples.md"))
-    print(tester("Run go test ./llm and report the result."))
+    print(tester("Run go test ./internal/llm and report the result."))

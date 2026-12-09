@@ -15,7 +15,11 @@ judge = agent(
 )
 
 # parallel: every member gets the same input; combine merges the results
-debate = swarm(agents=[optimist, skeptic], mode="parallel", combine=judge)
+debate = swarm(
+    agents=[optimist, skeptic],
+    mode="parallel",
+    combine=judge,
+)
 
 print(debate("Should we rewrite our backend in Rust?"))
 
@@ -23,7 +27,9 @@ print(debate("Should we rewrite our backend in Rust?"))
 outliner = agent(
     instructions="Turn the topic into a five-point outline, one line per point.",
 )
-writer = agent(instructions="Expand the input into prose of at most 150 words.")
+writer = agent(
+    instructions="Expand the input into prose of at most 150 words.",
+)
 
 blog = pipeline(outliner, writer)
 print(blog("Why functional languages suit agent orchestration"))
@@ -42,9 +48,18 @@ print(team("Write a 100-word explainer on the Model Context Protocol."))
 
 # fan out with spawn, fan in with await
 topics = ["tides", "rainbows", "auroras"]
-texts = await [spawn writer(f"Explain {t} to a ten-year-old in two sentences.") for t in topics]
+texts = await [
+    spawn writer(f"Explain {t} to a ten-year-old in two sentences.")
+    for t in topics
+]
 for t, text in zip(topics, texts):
     print(f"## {t}\n{text}\n")
 
-# or hedge across providers: keep whichever model answers first (needs GEMINI_API_KEY too)
-print(race(spawn optimist("Is tea better than coffee?"), spawn optimist.copy(model="gemini-4-hydrogen")("Is tea better than coffee?")))
+# or hedge across providers: keep whichever model answers first
+# (needs GEMINI_API_KEY too)
+question = "Is tea better than coffee?"
+gemini = optimist.copy(model="gemini-4-hydrogen")
+print(race(
+    spawn optimist(question),
+    spawn gemini(question),
+))

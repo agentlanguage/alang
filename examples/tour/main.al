@@ -8,7 +8,12 @@ squares = [x * x for x in range(10) if x % 2 == 0]
 print("squares:", squares)
 
 # data-first builtins compose with the pipe: x |> f(a) == f(x, a)
-total = range(1, 11) |> filter(lambda n: n % 3 == 0) |> map(fib) |> sum
+total = (
+    range(1, 11)
+    |> filter(lambda n: n % 3 == 0)
+    |> map(fib)
+    |> sum
+)
 print("sum of fib(3), fib(6), fib(9):", total)
 
 # functional update instead of mutation
@@ -24,7 +29,10 @@ lo, hi = min_max([7, 2, 9, 4])
 print(f"range: {lo}..{hi}")
 
 # templates: f-strings with loops and conditionals, made for building context
-tasks = [{"title": "write docs", "done": True}, {"title": "ship", "done": False}]
+tasks = [
+    {"title": "write docs", "done": True},
+    {"title": "ship", "done": False},
+]
 report = f"""
     Status ({len(tasks)} tasks):
     {for t in tasks}

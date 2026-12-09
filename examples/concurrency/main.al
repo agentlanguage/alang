@@ -6,7 +6,8 @@ def fetch(name, secs=0.2):
     f"{name}: ok"
 
 # fan out over data, fan in to a list (all three run at once: ~0.2s)
-print(await [spawn fetch(s) for s in ["db", "cache", "queue"]])
+services = ["db", "cache", "queue"]
+print(await [spawn fetch(s) for s in services])
 
 # heterogeneous fan-out, fan in to a dict
 report = await {
@@ -25,18 +26,33 @@ shout = spawn fetch("pipeline") |> (lambda s: s.upper())
 print(await shout)
 
 # stream results as they finish
-for r in as_completed([spawn fetch("c", secs=0.3), spawn fetch("a", secs=0.1), spawn fetch("b", secs=0.2)]):
+jobs = [
+    spawn fetch("c", secs=0.3),
+    spawn fetch("a", secs=0.1),
+    spawn fetch("b", secs=0.2),
+]
+for r in as_completed(jobs):
     print("done:", r)
 
 # first success wins; the losers are cancelled
-print(race(spawn fetch("primary", secs=1), spawn fetch("replica", secs=0.1)))
+fastest = race(
+    spawn fetch("primary", secs=1),
+    spawn fetch("replica", secs=0.1),
+)
+print(fastest)
 
 # bounded parallelism for large fan-outs
-print(range(8) |> pmap(lambda i: fetch(f"job{i}", secs=0.1), limit=4) |> len)
+done = (
+    range(8)
+    |> pmap(lambda i: fetch(f"job{i}", secs=0.1), limit=4)
+    |> len
+)
+print(done)
 
 # deadlines and failure handling compose
 try:
-    print(await(spawn fetch("hung", secs=10), timeout=0.2))
+    hung = spawn fetch("hung", secs=10)
+    print(await(hung, timeout=0.2))
 except e:
     print("gave up:", e)
 

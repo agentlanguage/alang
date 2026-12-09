@@ -12,15 +12,23 @@ memory = mcp(
 print([t.name for t in memory.tools])
 
 archivist = agent(
-    instructions="You keep a knowledge graph with your tools. Store facts as entities, relations and observations.",
+    instructions="""
+        You keep a knowledge graph with your tools.
+        Store facts as entities, relations and observations.
+        """,
     tools=[memory],
 )
 
-print(archivist("Remember: Ada Lovelace wrote the first published program, for Babbage's Analytical Engine."))
-print(archivist("What do you know about Ada Lovelace? Answer from the graph only."))
+print(archivist(
+    "Remember: Ada Lovelace wrote the first published program, for Babbage's Analytical Engine.",
+))
+print(archivist(
+    "What do you know about Ada Lovelace? Answer from the graph only.",
+))
 
 # remote servers over streamable HTTP:
 #
-# mcp docs:
-#     url = "https://example.com/mcp"
-#     headers = {"Authorization": f"Bearer {env('DOCS_TOKEN')}"}
+# docs = mcp(
+#     url="https://example.com/mcp",
+#     headers={"Authorization": f"Bearer {env('DOCS_TOKEN')}"},
+# )

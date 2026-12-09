@@ -54,7 +54,11 @@ print(retry(flaky_call))
 
 # fall back through a list of options, e.g. the same question to
 # different models:
-#   first_success([lambda: writer(q), lambda: writer.copy(model="gemini-4-neon")(q)])
+#
+#   first_success([
+#       lambda: writer(q),
+#       lambda: writer.copy(model="gemini-4-neon")(q),
+#   ])
 def first_success(options, failures=[]):
     if not options:
         error("everything failed:", join(failures, "; "))
@@ -80,9 +84,17 @@ def ask_json(ask, prompt, tries=2):
     except e:
         if tries <= 1:
             error("no valid JSON after retrying:", e)
-        ask_json(ask, f"{prompt}\n\nYour reply was not valid JSON ({e}). Reply with JSON only.", tries - 1)
+        retry_prompt = f"""
+            {prompt}
+
+            Your reply was not valid JSON ({e}). Reply with JSON only.
+            """
+        ask_json(ask, retry_prompt, tries - 1)
 
 def fake_model(prompt):
-    '{"sentiment": "positive"}' if "not valid JSON" in prompt else "Sure! {sentiment: positive}"
+    if "not valid JSON" in prompt:
+        '{"sentiment": "positive"}'
+    else:
+        "Sure! {sentiment: positive}"
 
 print(ask_json(fake_model, "Classify the sentiment of: I love it").sentiment)

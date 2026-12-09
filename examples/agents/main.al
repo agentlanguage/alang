@@ -37,12 +37,20 @@ draft = """
     """
 
 # keyword arguments become tagged context sections in the prompt
-print(editor("Rewrite the text in under 20 words for the audience.", text=draft, audience="engineers"))
+rewritten = editor(
+    "Rewrite the text in under 20 words for the audience.",
+    text=draft,
+    audience="engineers",
+)
+print(rewritten)
 
 # .chat keeps history across calls; plain calls are stateless
 editor.chat("Remember: my name is Ada.")
 print(editor.chat("What's my name?"))
 
 # .copy returns a modified copy
-terse = editor.copy(name="terse", instructions="Answer in five words or fewer.")
+terse = editor.copy(
+    name="terse",
+    instructions="Answer in five words or fewer.",
+)
 print(terse("What is an agent?"))
