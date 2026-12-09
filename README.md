@@ -391,7 +391,7 @@ myapp/
   tools.al     # @tool  def word_count(text: str) -> int
 ```
 
-A program is a folder, like a Go package. `alang myapp` (or
+A program is a folder. `alang myapp` (or
 `alang myapp/main.al`) runs every `.al` file in it as one unit, so a name
 defined in one file can be used in any other, whatever the file order, with
 no imports. alang parses every file first, then runs top-level statements in
