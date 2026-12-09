@@ -9,6 +9,9 @@ import (
 // DefaultModel is used when an agent doesn't specify a model.
 const DefaultModel = "claude-opus-5"
 
+// Models are the models the alang command and the playground allow.
+var Models = []string{DefaultModel, "gemini-hydrogen", "gemini-neon"}
+
 // Tool is a function the model may call.
 type Tool struct {
 	Name        string

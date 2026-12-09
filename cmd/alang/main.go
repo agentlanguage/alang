@@ -43,7 +43,7 @@ running after their line finishes; await them later or :cancel them.
 
 func main() {
 	// models named gemini-* run on Gemini, everything else on Claude
-	provider := llm.NewRouter(llm.NewAnthropic()).Route("gemini-", llm.NewGemini(nil))
+	provider := llm.NewRouter(llm.NewAnthropic()).Route("gemini-", llm.NewGemini(nil)).Only(llm.Models...)
 	in := lang.New(provider)
 	if m := os.Getenv("ALANG_MODEL"); m != "" {
 		in.Model = m

@@ -669,7 +669,7 @@ The agent settings are:
 |---|---|---|---|
 | `name` | str | the variable it is assigned to | the name used in traces and when the agent is a tool |
 | `description` | str | `""` | describes the agent when it is delegated to |
-| `model` | str | the interpreter's default (§16.3) | model ID; names starting with `gemini-` use Gemini |
+| `model` | str | the interpreter's default (§16.3) | model ID: `claude-opus-5`, `gemini-hydrogen` or `gemini-neon`; others raise an error when the agent runs. Names starting with `gemini-` use Gemini |
 | `instructions` | str or function | `""` | what the agent should do; sent as the system prompt (see below) |
 | `tools` | tool-like or list | none | see §10.3 |
 | `max_turns` | int | `20` | maximum model calls in one run's tool loop |
@@ -1069,4 +1069,4 @@ REPL commands:
 |---|---|
 | `ANTHROPIC_API_KEY` | credentials for Claude models |
 | `GEMINI_API_KEY` | credentials for Gemini models (`gemini-*`) |
-| `ALANG_MODEL` | the default model for agents and `llm()`; otherwise `claude-opus-5` |
+| `ALANG_MODEL` | the default model for agents and `llm()`, one of the allowed models (§10); otherwise `claude-opus-5` |

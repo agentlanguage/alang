@@ -2,6 +2,8 @@ package llm
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -10,6 +12,7 @@ import (
 type Router struct {
 	Default Provider
 	routes  []route
+	allowed []string
 }
 
 type route struct {
@@ -27,7 +30,18 @@ func (r *Router) Route(prefix string, p Provider) *Router {
 	return r
 }
 
+// Only restricts the router to the given models. Requests for any other
+// model fail without reaching a provider. An empty model is always allowed;
+// it leaves the choice to the default provider.
+func (r *Router) Only(models ...string) *Router {
+	r.allowed = models
+	return r
+}
+
 func (r *Router) Run(ctx context.Context, req Request) (*Result, error) {
+	if r.allowed != nil && req.Model != "" && !slices.Contains(r.allowed, req.Model) {
+		return nil, fmt.Errorf("model %q is not allowed; use one of %s", req.Model, strings.Join(r.allowed, ", "))
+	}
 	p, best := r.Default, -1
 	for _, rt := range r.routes {
 		if strings.HasPrefix(req.Model, rt.prefix) && len(rt.prefix) > best {

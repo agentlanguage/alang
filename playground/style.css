@@ -451,7 +451,7 @@ dialog::backdrop { background: #0008; }
 dialog h2 { margin: 0 0 6px; font-size: 18px; }
 dialog p { margin: 0 0 14px; font-size: 13px; }
 dialog label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
-dialog input {
+dialog input, dialog select {
   display: block;
   width: 100%;
   margin-top: 4px;
@@ -462,7 +462,7 @@ dialog input {
   color: var(--text);
   font: 13px var(--code-font);
 }
-dialog input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+dialog input:focus, dialog select:focus { outline: 2px solid var(--accent); border-color: transparent; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 
 

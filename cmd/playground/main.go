@@ -140,7 +140,7 @@ func provider(opts js.Value) llm.Provider {
 	if key := str(opts, "geminiKey"); key != "" {
 		gemini = llm.NewGemini(&genai.ClientConfig{APIKey: key, Backend: genai.BackendGeminiAPI})
 	}
-	return llm.NewRouter(claude).Route("gemini-", gemini)
+	return llm.NewRouter(claude).Route("gemini-", gemini).Only(llm.Models...)
 }
 
 func str(v js.Value, key string) string {

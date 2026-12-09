@@ -54,7 +54,7 @@ def classify(n):
     "positive"
 
 add = lambda x, y=1: x + y
-merged = {**base, "k": 1} | {"model": "claude-sonnet-5"}
+merged = {**base, "k": 1} | {"model": "gemini-neon"}
 joined = [*xs, *ys]
 total = range(1, 11) |> filter(lambda n: n % 3 == 0) |> map(fib) |> sum
 squares = [x * x for x in range(10) if x % 2 == 0]
@@ -108,4 +108,4 @@ fastest = race([spawn writer("a"), spawn writer("b")])
 for r in as_completed([job, other_job]):
     print(r)
 
-print(writer("Say hi.", topic="greetings"), writer.copy(model="claude-haiku-4-5"))
+print(writer("Say hi.", topic="greetings"), writer.copy(model="gemini-neon"))

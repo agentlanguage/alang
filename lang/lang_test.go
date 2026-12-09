@@ -276,7 +276,7 @@ calc = agent(
     description="Does arithmetic.",
     instructions="calc",
     tools=[add],
-    model="claude-sonnet-5",
+    model="gemini-neon",
 )
 
 writer = agent(instructions=persona)
@@ -288,7 +288,7 @@ writer = agent(instructions=persona)
 		events[2].Kind != llm.EventDone || events[2].Output != "tool said: 5" {
 		t.Errorf("events = %+v", events)
 	}
-	if log[0].Model != "claude-sonnet-5" || log[0].Tools[0].Description != "Adds two numbers." {
+	if log[0].Model != "gemini-neon" || log[0].Tools[0].Description != "Adds two numbers." {
 		t.Errorf("request = %+v", log[0])
 	}
 	if v := eval(t, in, `writer("hi")`); v != "[You are terse. Task length: 2] hi (turn 1)" {

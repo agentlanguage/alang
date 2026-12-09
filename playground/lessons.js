@@ -273,7 +273,7 @@ Settings are just keyword arguments, so a dict can hold shared settings:
 \`.copy(...)\` makes a new agent with some settings changed. Agents are
 values, so you can build them in a comprehension.`,
     code: `base = {
-    "model": "claude-sonnet-5",
+    "model": "gemini-neon",
     "max_turns": 5,
 }
 

@@ -115,13 +115,25 @@ func TestRouter(t *testing.T) {
 			return &Result{Text: name}, nil
 		})
 	}
-	r := NewRouter(named("claude")).Route("gemini-", named("gemini")).Route("gemini-pro", named("pro"))
+	r := NewRouter(named("claude")).Route("gemini-", named("gemini")).Route("gemini-neon", named("neon"))
 	for model, want := range map[string]string{
-		"claude-opus-5": "claude", "gemini-flash-latest": "gemini", "gemini-pro-latest": "pro", "": "claude",
+		"claude-opus-5": "claude", "gemini-hydrogen": "gemini", "gemini-neon": "neon", "": "claude",
 	} {
 		res, _ := r.Run(context.Background(), Request{Model: model})
 		if res.Text != want {
 			t.Errorf("%q routed to %s, want %s", model, res.Text, want)
+		}
+	}
+
+	r.Only(Models...)
+	for _, model := range append([]string{""}, Models...) {
+		if _, err := r.Run(context.Background(), Request{Model: model}); err != nil {
+			t.Errorf("%q: %v", model, err)
+		}
+	}
+	for _, model := range []string{"claude-sonnet-5", "gemini-pro-latest", "claude-opus-5-x"} {
+		if _, err := r.Run(context.Background(), Request{Model: model}); err == nil || !strings.Contains(err.Error(), "not allowed") {
+			t.Errorf("%q: got %v, want a not allowed error", model, err)
 		}
 	}
 }

@@ -755,12 +755,16 @@ function saved() {
   return { anthropicKey: store.get("anthropicKey"), geminiKey: store.get("geminiKey"), model: store.get("model") };
 }
 
+// the models the interpreter allows (llm.Models)
+const MODELS = ["claude-opus-5", "gemini-hydrogen", "gemini-neon"];
+const allowedModel = (m) => (MODELS.includes(m) ? m : "");
+
 function settings() {
   const s = saved();
   return {
     anthropicKey: s.anthropicKey || env.anthropicKey || "",
     geminiKey: s.geminiKey || env.geminiKey || "",
-    model: s.model || env.model || "",
+    model: allowedModel(s.model) || allowedModel(env.model) || "",
   };
 }
 
@@ -776,10 +780,9 @@ $("model-btn").onclick = () => {
   const s = saved();
   $("anthropic-key").value = s.anthropicKey;
   $("gemini-key").value = s.geminiKey;
-  $("default-model").value = s.model;
+  $("default-model").value = settings().model || MODELS[0];
   $("anthropic-key").placeholder = env.anthropicKey ? "using ANTHROPIC_API_KEY" : "sk-ant-…";
   $("gemini-key").placeholder = env.geminiKey ? "using GEMINI_API_KEY" : "optional, for gemini-* models";
-  $("default-model").placeholder = env.model || "claude-opus-5";
   $("settings").showModal();
 };
 $("settings").addEventListener("close", () => {

@@ -85,14 +85,11 @@
       <input type="password" id="gemini-key" placeholder="optional, for gemini-* models" autocomplete="off">
     </label>
     <label>Default model
-      <input type="text" id="default-model" placeholder="claude-opus-5" list="models" autocomplete="off">
-      <datalist id="models">
-        <option value="claude-opus-5">
-        <option value="claude-sonnet-5">
-        <option value="claude-haiku-4-5">
-        <option value="gemini-pro-latest">
-        <option value="gemini-flash-latest">
-      </datalist>
+      <select id="default-model">
+        <option value="claude-opus-5">claude-opus-5</option>
+        <option value="gemini-hydrogen">gemini-hydrogen</option>
+        <option value="gemini-neon">gemini-neon</option>
+      </select>
     </label>
     <div class="dialog-actions">
       <button class="btn" value="cancel" formnovalidate>Cancel</button>

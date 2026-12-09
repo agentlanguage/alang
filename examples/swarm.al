@@ -2,12 +2,12 @@
 
 optimist = agent(
     instructions="You argue for the idea. Two sentences.",
-    model="claude-sonnet-5",
+    model="claude-opus-5",
 )
 
 skeptic = agent(
     instructions="You argue against the idea. Two sentences.",
-    model="claude-sonnet-5",
+    model="claude-opus-5",
 )
 
 judge = agent(
@@ -47,4 +47,4 @@ for t, text in zip(topics, texts):
     print(f"## {t}\n{text}\n")
 
 # or hedge across providers: keep whichever model answers first (needs GEMINI_API_KEY too)
-print(race(spawn optimist("Is tea better than coffee?"), spawn optimist.copy(model="gemini-pro-latest")("Is tea better than coffee?")))
+print(race(spawn optimist("Is tea better than coffee?"), spawn optimist.copy(model="gemini-hydrogen")("Is tea better than coffee?")))

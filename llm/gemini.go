@@ -11,10 +11,9 @@ import (
 	"google.golang.org/genai"
 )
 
-// DefaultGeminiModel is a reasonable default Gemini model id. It is the
-// API's rolling alias for the current Pro model; callers normally pass
-// Request.Model explicitly.
-const DefaultGeminiModel = "gemini-pro-latest"
+// DefaultGeminiModel is a reasonable default Gemini model id; callers
+// normally pass Request.Model explicitly.
+const DefaultGeminiModel = "gemini-hydrogen"
 
 // Gemini runs agents on Google Gemini via the Gen AI SDK.
 type Gemini struct {

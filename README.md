@@ -51,8 +51,10 @@ In the REPL, type `:help` for commands and `exit()` or Ctrl-D to leave.
 Ctrl-C stops whatever is running.
 
 Agents use Claude Opus 5 by default. Set `model` on an agent, or the
-`ALANG_MODEL` environment variable, to pick another. Models whose names start
-with `gemini-` run on Gemini, so one program can mix providers.
+`ALANG_MODEL` environment variable, to pick another. Three models are allowed:
+`claude-opus-5`, `gemini-hydrogen` and `gemini-neon`; asking for any other
+model is an error. The `gemini-` models run on Gemini, so one program can mix
+providers.
 
 ## The language
 
@@ -159,7 +161,7 @@ it is assigned to.
 - `researcher("question")` runs a task and returns the answer. Each call
   starts fresh.
 - `researcher.chat("...")` keeps the conversation going between calls.
-- `researcher.copy(model="claude-sonnet-5")` makes a copy with some settings changed.
+- `researcher.copy(model="gemini-neon")` makes a copy with some settings changed.
 - An agent can be a tool of another agent, which lets it delegate.
 
 ### Swarms
