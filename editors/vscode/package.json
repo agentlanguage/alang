@@ -4,7 +4,7 @@
   "description": "Syntax highlighting for alang, a small Python-like functional language for AI agents (.al files).",
   "version": "0.1.0",
   "publisher": "agentlanguage",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/agentlanguage/alang.git",

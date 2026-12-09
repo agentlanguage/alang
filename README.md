@@ -458,3 +458,7 @@ You can't build yet:
   done, not word by word.
 * Guaranteed structured output. You can ask for JSON and parse it, but the
   model is not forced to follow a schema.
+
+## License
+
+Apache 2.0. See [LICENSE](LICENSE).
