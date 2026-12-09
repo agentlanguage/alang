@@ -47,4 +47,4 @@ for t, text in zip(topics, texts):
     print(f"## {t}\n{text}\n")
 
 # or hedge across providers: keep whichever model answers first (needs GEMINI_API_KEY too)
-print(race(spawn optimist("Is tea better than coffee?"), spawn optimist.copy(model="gemini-hydrogen")("Is tea better than coffee?")))
+print(race(spawn optimist("Is tea better than coffee?"), spawn optimist.copy(model="gemini-4-hydrogen")("Is tea better than coffee?")))

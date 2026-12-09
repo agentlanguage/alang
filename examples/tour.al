@@ -13,7 +13,7 @@ print("sum of fib(3), fib(6), fib(9):", total)
 
 # functional update instead of mutation
 base = {"model": "claude-opus-5", "temperature": 0}
-fast = base | {"model": "gemini-neon"}
+fast = base | {"model": "gemini-4-neon"}
 print(base.model, "->", fast.model)
 
 # destructuring and multiple return values

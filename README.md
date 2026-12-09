@@ -55,7 +55,7 @@ Ctrl-C stops whatever is running.
 
 Agents use Claude Opus 5 by default. Set `model` on an agent, or the
 `ALANG_MODEL` environment variable, to pick another. Three models are allowed:
-`claude-opus-5`, `gemini-hydrogen` and `gemini-neon`; asking for any other
+`claude-opus-5`, `gemini-4-hydrogen` and `gemini-4-neon`; asking for any other
 model is an error. The `gemini-` models run on Gemini, so one program can mix
 providers.
 
@@ -183,7 +183,7 @@ it is assigned to.
 - `researcher("question")` runs a task and returns the answer. Each call
   starts fresh.
 - `researcher.chat("...")` keeps the conversation going between calls.
-- `researcher.copy(model="gemini-neon")` makes a copy with some settings changed.
+- `researcher.copy(model="gemini-4-neon")` makes a copy with some settings changed.
 - An agent can be a tool of another agent, which lets it delegate.
 
 ### Swarms

@@ -756,7 +756,7 @@ function saved() {
 }
 
 // the models the interpreter allows (llm.Models)
-const MODELS = ["claude-opus-5", "gemini-hydrogen", "gemini-neon"];
+const MODELS = ["claude-opus-5", "gemini-4-hydrogen", "gemini-4-neon"];
 const allowedModel = (m) => (MODELS.includes(m) ? m : "");
 
 function settings() {

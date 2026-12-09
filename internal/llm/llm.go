@@ -10,7 +10,7 @@ import (
 const DefaultModel = "claude-opus-5"
 
 // Models are the models the alang command and the playground allow.
-var Models = []string{DefaultModel, "gemini-hydrogen", "gemini-neon"}
+var Models = []string{DefaultModel, "gemini-4-hydrogen", "gemini-4-neon"}
 
 // Tool is a function the model may call.
 type Tool struct {

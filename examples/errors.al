@@ -54,7 +54,7 @@ print(retry(flaky_call))
 
 # fall back through a list of options, e.g. the same question to
 # different models:
-#   first_success([lambda: writer(q), lambda: writer.copy(model="gemini-neon")(q)])
+#   first_success([lambda: writer(q), lambda: writer.copy(model="gemini-4-neon")(q)])
 def first_success(options, failures=[]):
     if not options:
         error("everything failed:", join(failures, "; "))

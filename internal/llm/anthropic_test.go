@@ -115,9 +115,9 @@ func TestRouter(t *testing.T) {
 			return &Result{Text: name}, nil
 		})
 	}
-	r := NewRouter(named("claude")).Route("gemini-", named("gemini")).Route("gemini-neon", named("neon"))
+	r := NewRouter(named("claude")).Route("gemini-", named("gemini")).Route("gemini-4-neon", named("neon"))
 	for model, want := range map[string]string{
-		"claude-opus-5": "claude", "gemini-hydrogen": "gemini", "gemini-neon": "neon", "": "claude",
+		"claude-opus-5": "claude", "gemini-4-hydrogen": "gemini", "gemini-4-neon": "neon", "": "claude",
 	} {
 		res, _ := r.Run(context.Background(), Request{Model: model})
 		if res.Text != want {

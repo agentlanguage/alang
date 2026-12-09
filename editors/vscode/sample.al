@@ -60,7 +60,7 @@ def load(text):
         error("bad config:", e)
 
 add = lambda x, y=1: x + y
-merged = {**base, "k": 1} | {"model": "gemini-neon"}
+merged = {**base, "k": 1} | {"model": "gemini-4-neon"}
 joined = [*xs, *ys]
 total = range(1, 11) |> filter(lambda n: n % 3 == 0) |> map(fib) |> sum
 squares = [x * x for x in range(10) if x % 2 == 0]
@@ -114,4 +114,4 @@ fastest = race([spawn writer("a"), spawn writer("b")])
 for r in as_completed([job, other_job]):
     print(r)
 
-print(writer("Say hi.", topic="greetings"), writer.copy(model="gemini-neon"))
+print(writer("Say hi.", topic="greetings"), writer.copy(model="gemini-4-neon"))

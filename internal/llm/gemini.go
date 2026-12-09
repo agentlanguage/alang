@@ -13,7 +13,7 @@ import (
 
 // DefaultGeminiModel is a reasonable default Gemini model id; callers
 // normally pass Request.Model explicitly.
-const DefaultGeminiModel = "gemini-hydrogen"
+const DefaultGeminiModel = "gemini-4-hydrogen"
 
 // Gemini runs agents on Google Gemini via the Gen AI SDK.
 type Gemini struct {
