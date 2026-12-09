@@ -24,7 +24,8 @@ def editor_system(prompt):
     Use word_count to check length limits.
     """
 
-agent editor:
+@agent
+def editor():
     """Tightens prose to a word limit."""
     system = editor_system
     tools = [word_count, today]

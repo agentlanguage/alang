@@ -161,7 +161,7 @@ type (
 		Doc        string
 		Decorators []Expr
 	}
-	// Decl is the `agent NAME:`, `swarm NAME:` and `mcp NAME:` block form.
+	// Decl is the `mcp NAME:` block form.
 	// It desugars to NAME = kind(name="NAME", field=value, ...).
 	Decl struct {
 		Pos    Pos

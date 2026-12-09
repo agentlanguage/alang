@@ -81,7 +81,7 @@ contexts, and are ordinary names everywhere else:
 
 | Word | Special when |
 |---|---|
-| `agent`, `swarm`, `mcp` | at the start of a statement and followed by `NAME ":"`, where they begin a [declaration](#36-declarations) |
+| `mcp` | at the start of a statement and followed by `NAME ":"`, where it begins an [MCP declaration](#36-mcp-declarations) |
 | `await` | followed by the start of an operand, where it acts as a prefix operator (§13.2). Otherwise `await` is the builtin function, as in `await(x, timeout=5)`. |
 
 ### 2.5 Numeric literals
@@ -264,34 +264,37 @@ Notes:
 - `f(x for x in xs)` passes a list built by the comprehension as the single
   argument.
 
-### 3.6 Declarations
+### 3.6 MCP declarations
 
 ```
-declaration = ("agent" | "swarm" | "mcp") NAME ":" NEWLINE INDENT
+declaration = "mcp" NAME ":" NEWLINE INDENT
               [ STRING NEWLINE ]
               { NAME ("=" | ":") expr NEWLINE }
               DEDENT
 ```
 
-A declaration is sugar for a call to the builtin of the same name:
+A declaration is sugar for a call to `mcp`:
 
 ```python
-agent researcher:
-    """Finds facts."""
-    system = "You are a careful researcher."
-    tools: [search]
+mcp memory:
+    """Long-term memory."""
+    command = "npx"
+    args: ["-y", "@modelcontextprotocol/server-memory"]
 ```
 
 is equivalent to
 
 ```python
-researcher = agent(name="researcher", description="Finds facts.",
-                   system="You are a careful researcher.", tools=[search])
+memory = mcp(name="memory", description="Long-term memory.",
+             command="npx", args=["-y", "@modelcontextprotocol/server-memory"])
 ```
 
 The optional leading string becomes `description`. A field may be written
 `f = expr` or `f: expr`. Field expressions are evaluated in order, in the
 enclosing scope.
+
+Agents and swarms are defined with decorated functions instead (§10.1,
+§11). The old forms `agent NAME:` and `swarm NAME:` are syntax errors.
 
 ## 4. Values and types
 
@@ -310,8 +313,8 @@ first column.
 | `function` | user-defined function or lambda | `def`, `lambda` |
 | `builtin` | built-in function or bound method | |
 | `tool` | a callable with a JSON schema, offered to models | `tool(...)`, `@tool` |
-| `agent` | an LLM agent | `agent(...)`, `agent NAME:` |
-| `swarm` | a group of agents | `swarm(...)`, `pipeline(...)`, ... |
+| `agent` | an LLM agent | `agent(...)`, `@agent def` |
+| `swarm` | a group of agents | `swarm(...)`, `@swarm def`, `pipeline(...)`, ... |
 | `mcp` | a connected MCP server (a toolset) | `mcp(...)`, `mcp NAME:` |
 | `toolset` | a named collection of tools | `fs(...)` |
 | `future` | the eventual result of a spawned task | `spawn expr` |
@@ -395,8 +398,8 @@ Statements produce values:
 - An expression statement's value is the expression's value.
 - `if` evaluates to the value of the branch it takes, or `None` when no branch
   is taken.
-- Assignment, `def`, `for`, `pass` and declarations evaluate to `None`.
-  (Declarations and `def` also bind their name.)
+- Assignment, `def`, `for`, `pass` and `mcp` declarations evaluate to
+  `None`. (Declarations and `def` also bind their name.)
 - A block's value is the value of its last statement.
 
 A function returns the value of `return`, or else the value of its body's
@@ -662,7 +665,8 @@ A program calls a tool like a function: `t(a, b)` or `t(a=1)`.
 ### 10.1 Definition
 
 ```python
-agent NAME:
+@agent
+def NAME():
     """description"""
     model = "claude-opus-5"
     system = "..."
@@ -672,7 +676,25 @@ agent NAME:
     effort = "high"
 ```
 
-or `agent(name=..., ...)`. The fields are:
+`@agent` applied to a `def` calls `agent(fn)`. This runs the function's body
+once, in a new scope, and creates the agent from the result:
+
+- The function's name becomes `name`, and its docstring becomes
+  `description`. A body that consists only of a string literal is taken as
+  the description.
+- Every name bound in the body becomes a field of the same name, so
+  `system = "..."` sets `system`. An explicit `name = ...` or
+  `description = ...` overrides the function's name or docstring.
+- Names that start with `_` are local helpers and are not fields.
+- The function must take no parameters, and its body must not use
+  `return`.
+
+Body statements are ordinary statements, so fields can be computed with
+`if`, loops and helper variables. The decorated name is bound to the agent,
+not to the function.
+
+The keyword form `agent(name=..., system=..., ...)` creates an agent
+directly. The fields are:
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
@@ -753,13 +775,18 @@ into one callable. A swarm can be used anywhere an agent can, including as a
 tool.
 
 ```python
-swarm NAME:
+@swarm
+def NAME():
+    """description"""
     agents = [a, b, c]        # also accepted: members
     mode = "pipeline"         # pipeline | parallel | supervisor | roundrobin
     lead = boss               # supervisor mode
     combine = summarizer      # parallel mode, optional
     rounds = 2                # roundrobin mode
 ```
+
+`@swarm` works like `@agent` (§10.1): the body's bindings become the fields
+of `swarm(...)`.
 
 Calling a swarm with `s(*parts, **sections)` builds the prompt as for agents
 and then runs according to `mode`:

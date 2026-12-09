@@ -171,6 +171,9 @@ func (p *parser) stmt() Stmt {
 		return p.forStmt()
 	case t.Kind == NAME && (t.Text == "agent" || t.Text == "swarm" || t.Text == "mcp") &&
 		p.peekN(1).Kind == NAME && p.peekN(2).Kind == OP && p.peekN(2).Text == ":":
+		if t.Text != "mcp" {
+			p.fail("`%s %s:` is gone; write `@%s` above `def %s():`", t.Text, p.peekN(1).Text, t.Text, p.peekN(1).Text)
+		}
 		return p.decl()
 	}
 	s := p.simpleStmt()

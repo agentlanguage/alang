@@ -1,18 +1,22 @@
 # Agent swarms. Needs ANTHROPIC_API_KEY.
 
-agent optimist:
+@agent
+def optimist():
     system = "You argue for the idea. Two sentences."
     model = "claude-sonnet-5"
 
-agent skeptic:
+@agent
+def skeptic():
     system = "You argue against the idea. Two sentences."
     model = "claude-sonnet-5"
 
-agent judge:
+@agent
+def judge():
     system = "You weigh the arguments and give a one-paragraph verdict."
 
 # parallel: every member gets the same input; combine merges the results
-swarm debate:
+@swarm
+def debate():
     agents = [optimist, skeptic]
     mode = "parallel"
     combine = judge
@@ -20,19 +24,23 @@ swarm debate:
 print(debate("Should we rewrite our backend in Rust?"))
 
 # pipeline: each member's output is the next member's input
-agent outliner:
+@agent
+def outliner():
     system = "Turn the topic into a five-point outline, one line per point."
-agent writer:
+@agent
+def writer():
     system = "Expand the input into prose of at most 150 words."
 
 blog = pipeline(outliner, writer)
 print(blog("Why functional languages suit agent orchestration"))
 
 # supervisor: the lead delegates to the workers, which it sees as tools
-agent researcher:
+@agent
+def researcher():
     """Finds facts about a topic."""
     system = "You list at most five key facts, one line each."
-agent lead:
+@agent
+def lead():
     system = "Delegate research to your team once, then write the final answer yourself."
 
 team = supervisor(lead, researcher, writer)

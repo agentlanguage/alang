@@ -7,7 +7,7 @@ VS Code and in VS Code forks such as Google Antigravity.
 It provides:
 
 - A TextMate grammar (`source.alang`). It covers keywords, `spawn`/`await`,
-  `agent`/`swarm`/`mcp` declarations and their fields, decorators,
+  `mcp` declarations, agent and swarm fields, decorators,
   builtins, the `|>` pipe and the other operators. It also handles plain,
   raw and triple-quoted strings, docstrings, and f-string templates: `{expr}`,
   `{expr!r}`, `{for ...}`, `{if ...}`, `{elif ...}`, `{else}`, `{end}`, and

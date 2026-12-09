@@ -32,17 +32,20 @@ print(sh("find . -type f"))
 
 # ... or hand them to agents. A read-only explorer and a writer that may
 # only touch the scratch directory:
-agent explorer:
+@agent
+def explorer():
     """Answers questions about the code base."""
     system = "Explore the repository with your tools before answering. Cite file paths."
     tools = [repo]
 
-agent scribe:
+@agent
+def scribe():
     system = "You write concise Markdown documentation files."
     tools = [repo.only("read_file", "find_files"), scratch.only("write_file")]
 
 # a tester that can run commands (bash is unconfined; see above)
-agent tester:
+@agent
+def tester():
     system = "You run the Go tests and summarize failures in one short paragraph."
     tools = [bash.with(timeout=300), repo.only("read_file", "grep")]
 

@@ -123,6 +123,10 @@ func TestErrors(t *testing.T) {
 		{"[1][5]", "out of range"},
 		{"def f():\nreturn 1", "indented block"},
 		{"assert(1 == 2, 'math')", "assertion failed: math"},
+		{"agent a:\n    system = 'x'", "write `@agent` above `def a():`"},
+		{"@agent\ndef a():\n    sytem = 'x'", `unknown field "sytem"`},
+		{"@agent\ndef a(x):\n    system = x", "takes no parameters"},
+		{"@agent\ndef a():\n    return 1", "return is not allowed"},
 	}
 	for _, tt := range tests {
 		_, err := New(nil).Eval(context.Background(), tt.src)
@@ -185,6 +189,34 @@ def search(query: str, limit: int | None = 5, tags: list[str] = []) -> str | Non
 	}
 }
 
+func TestDecoratedAgents(t *testing.T) {
+	in := New(nil)
+	got := eval(t, in, `
+@agent
+def writer():
+    """Writes haiku."""
+    _style = "terse"
+    system = f"You write {_style} haiku."
+    effort = "low" if True else "high"
+
+@agent
+def critic():
+    "Critiques haiku."
+
+@swarm
+def studio():
+    agents = [writer, critic]
+    mode = "roundrobin"
+
+[writer.name, writer.description, writer.system, writer.effort,
+ critic.description, studio.name, studio.mode, [a.name for a in studio.agents]]
+`)
+	want := `["writer", "Writes haiku.", "You write terse haiku.", "low", "Critiques haiku.", "studio", "roundrobin", ["writer", "critic"]]`
+	if Repr(got) != want {
+		t.Errorf("got  %s\nwant %s", Repr(got), want)
+	}
+}
+
 // fakeLLM is a scripted provider. A prompt of the form
 // "call TOOL {json}" makes it call that tool and report the result;
 // anything else is echoed back with the system prompt.
@@ -239,13 +271,15 @@ def add(a: int, b: int) -> int:
 def persona(prompt):
     f"You are terse. Task length: {len(prompt)}"
 
-agent calc:
+@agent
+def calc():
     """Does arithmetic."""
     system = "calc"
     tools = [add]
     model = "claude-sonnet-5"
 
-agent writer:
+@agent
+def writer():
     system = persona
 `)
 	if v := eval(t, in, `calc('call add {"a": 2, "b": 3}')`); v != "tool said: 5" {
@@ -299,13 +333,17 @@ func TestSwarms(t *testing.T) {
 	var mu sync.Mutex
 	in := New(fakeLLM(&log, &mu))
 	eval(t, in, `
-agent a:
+@agent
+def a():
     system = "A"
-agent b:
+@agent
+def b():
     system = "B"
-agent boss:
+@agent
+def boss():
     system = "boss"
-swarm chain:
+@swarm
+def chain():
     agents = [a, b]
     mode = "pipeline"
 both = parallel(a, b)
@@ -368,7 +406,8 @@ func TestMCP(t *testing.T) {
 		t.Errorf("only: %v", v)
 	}
 	eval(t, in, `
-agent greeter:
+@agent
+def greeter():
     tools = [svc]
 `)
 	if v := eval(t, in, `greeter('call greet-user {"name": "bob"}')`); v != "tool said: hello bob" {

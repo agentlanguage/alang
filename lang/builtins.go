@@ -843,15 +843,29 @@ func (in *Interp) installBuiltins() {
 		}
 		return nil, fmt.Errorf("tool() takes a function or a description")
 	})
-	in.def("agent", func(_ context.Context, args []Value, kw *Dict) (Value, error) {
+	in.def("agent", func(ctx context.Context, args []Value, kw *Dict) (Value, error) {
+		if fn, ok := oneFunction(args, kw); ok {
+			fields, err := declFields(ctx, "agent", fn)
+			if err != nil {
+				return nil, err
+			}
+			return in.newAgent(fields, nil)
+		}
 		if len(args) > 0 {
-			return nil, fmt.Errorf("agent() takes keyword arguments, e.g. agent(name=\"a\", system=\"...\")")
+			return nil, fmt.Errorf("agent() takes keyword arguments or a def (use @agent)")
 		}
 		return in.newAgent(kw, nil)
 	})
-	in.def("swarm", func(_ context.Context, args []Value, kw *Dict) (Value, error) {
+	in.def("swarm", func(ctx context.Context, args []Value, kw *Dict) (Value, error) {
+		if fn, ok := oneFunction(args, kw); ok {
+			fields, err := declFields(ctx, "swarm", fn)
+			if err != nil {
+				return nil, err
+			}
+			return in.newSwarm(fields)
+		}
 		if len(args) > 0 {
-			return nil, fmt.Errorf("swarm() takes keyword arguments, e.g. swarm(agents=[a, b], mode=\"parallel\")")
+			return nil, fmt.Errorf("swarm() takes keyword arguments or a def (use @swarm)")
 		}
 		return in.newSwarm(kw)
 	})

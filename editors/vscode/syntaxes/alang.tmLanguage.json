@@ -72,7 +72,7 @@
     },
     "block-declaration": {
       "name": "meta.block.declaration.alang",
-      "begin": "^([ \\t]*)(agent|swarm|mcp)[ \\t]+([A-Za-z_][A-Za-z0-9_]*)[ \\t]*(:)",
+      "begin": "^([ \\t]*)(mcp)[ \\t]+([A-Za-z_][A-Za-z0-9_]*)[ \\t]*(:)",
       "beginCaptures": {
         "2": {
           "name": "storage.type.$2.alang"

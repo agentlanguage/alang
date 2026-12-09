@@ -10,7 +10,8 @@ mcp memory:
 # select some with memory.only(...), or hand all of them to an agent
 print([t.name for t in memory.tools])
 
-agent archivist:
+@agent
+def archivist():
     system = "You keep a knowledge graph with your tools. Store facts as entities, relations and observations."
     tools = [memory]
 

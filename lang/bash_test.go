@@ -60,7 +60,8 @@ func TestBashAgent(t *testing.T) {
 	var mu sync.Mutex
 	in := New(fakeLLM(&log, &mu))
 	eval(t, in, `
-agent ops:
+@agent
+def ops():
     tools = [bash, fs(".")]
 `)
 	if v := eval(t, in, `ops('call bash {"command": "echo $((6 * 7))"}')`); v != "tool said: 42\n" {

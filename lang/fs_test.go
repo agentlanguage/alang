@@ -115,9 +115,11 @@ func TestFSAgent(t *testing.T) {
 	var mu sync.Mutex
 	in.LLM = fakeLLM(&log, &mu)
 	eval(t, in, `
-agent reader:
+@agent
+def reader():
     tools = [fs(dir)]
-agent editor:
+@agent
+def editor():
     tools = [fs(dir, write=True).only("edit_file")]
 `)
 	if v := eval(t, in, `reader('call grep {"pattern": "TODO", "glob": "*.go"}')`); !strings.Contains(Str(v), "src/main.go:4: // TODO: work") {

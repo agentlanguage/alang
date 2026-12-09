@@ -13,7 +13,8 @@ def word_count(text: str) -> int:
     "Counts the words in a text."
     len(text.split())
 
-agent editor:
+@agent
+def editor():
     """Tightens prose."""
     system = "You are a meticulous editor."
     tools = [word_count]
@@ -106,12 +107,17 @@ def search(query: str, limit: int = 5) -> list:
 ### Agents
 
 ```python
-agent researcher:
+@agent
+def researcher():
     """Finds facts."""
     system = "You are a careful researcher."
     tools = [search]
     effort = "high"
 ```
+
+An agent is a function marked with `@agent`, the same way a tool is marked
+with `@tool`. The docstring describes the agent, and each assignment in the
+body sets one of its settings.
 
 - `researcher("question")` runs a task and returns the answer. Each call
   starts fresh.
@@ -130,10 +136,11 @@ supervisor(lead, writer, tester)     # the lead delegates to the others
 roundrobin(optimist, skeptic)        # the agents take turns discussing
 ```
 
-You can also declare them, like agents:
+You can also define them with `@swarm`, like agents:
 
 ```python
-swarm review:
+@swarm
+def review():
     agents = [security, style, perf]
     mode = "parallel"
     combine = summarizer
@@ -161,7 +168,8 @@ task in `try` to keep going despite failures.
 repo = fs(".")                       # read-only file tools, kept inside "."
 repo.grep("TODO")
 
-agent fixer:
+@agent
+def fixer():
     tools = [fs(".", write=True), bash]
 ```
 
@@ -176,7 +184,8 @@ mcp memory:
     command = "npx"
     args = ["-y", "@modelcontextprotocol/server-memory"]
 
-agent archivist:
+@agent
+def archivist():
     tools = [memory]
 ```
 

@@ -71,7 +71,8 @@ def search(query: str, limit: int = 5) -> list:
     ...
 
 # agents, swarms, MCP
-agent writer:
+@agent
+def writer():
     """Expands outlines into prose."""
     system = "You write clear prose."   # a comment with a "quote" and 'apostrophe'
     tools = [word_count, search]
@@ -80,7 +81,8 @@ agent writer:
     max_tokens = 16000
     effort = "high"
 
-swarm review:
+@swarm
+def review():
     agents = [writer, editor]
     mode = "parallel"
     combine = lambda results: join(values(results), "\n")

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 
@@ -280,6 +281,53 @@ type Agent struct {
 }
 
 func (a *Agent) String() string { return fmt.Sprintf("<agent %s>", a.Name) }
+
+// oneFunction reports whether a call is agent(fn) or swarm(fn), as made
+// by the @agent and @swarm decorators.
+func oneFunction(args []Value, kw *Dict) (*Function, bool) {
+	if len(args) != 1 || (kw != nil && len(kw.keys) > 0) {
+		return nil, false
+	}
+	fn, ok := args[0].(*Function)
+	return fn, ok && fn.Expr == nil
+}
+
+// declFields runs the body of an @agent or @swarm def in a fresh scope and
+// returns its local bindings as constructor fields. The function's name
+// and docstring become the name and description. Locals whose names
+// start with _ are helpers and are not passed on.
+func declFields(ctx context.Context, kind string, fn *Function) (*Dict, error) {
+	if len(fn.Params) > 0 {
+		return nil, fmt.Errorf("@%s def %s() takes no parameters", kind, fn.Name)
+	}
+	scope := NewEnv(fn.Env)
+	v, err := fn.in.execBlock(ctx, scope, fn.Body)
+	var ret *returnSignal
+	if errors.As(err, &ret) {
+		return nil, fmt.Errorf("@%s def %s(): return is not allowed; assign fields instead", kind, fn.Name)
+	}
+	if err != nil {
+		return nil, err
+	}
+	names := scope.Names()
+	sort.Strings(names)
+	kw := NewDict()
+	kw.set("name", fn.Name)
+	doc := fn.Doc
+	if s, ok := v.(string); ok && doc == "" && len(names) == 0 {
+		doc = s // the body is only a docstring
+	}
+	if doc != "" {
+		kw.set("description", doc)
+	}
+	for _, n := range names {
+		if !strings.HasPrefix(n, "_") {
+			val, _ := scope.Get(n)
+			kw.set(n, val)
+		}
+	}
+	return kw, nil
+}
 
 var agentFields = map[string]bool{
 	"name": true, "description": true, "model": true, "system": true, "tools": true,
