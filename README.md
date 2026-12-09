@@ -48,7 +48,7 @@ go install github.com/agentlanguage/alang/cmd/alang@latest   # or: make install
 export ANTHROPIC_API_KEY=...     # for Claude
 export GEMINI_API_KEY=...        # for Gemini (optional)
 alang                            # start the REPL
-alang examples/tour              # run a program (every .al file in the folder)
+alang examples/agents            # run a program (every .al file in the folder)
 ```
 
 In the REPL, type `:help` for commands and `exit()` or Ctrl-D to leave.
@@ -231,8 +231,8 @@ def load(text):
 ```
 
 There is no `while`, `break` or class: use `for`, comprehensions and
-recursion. [examples/tour](examples/tour/main.al) covers the rest, and
-[examples/errors](examples/errors/main.al) shows retries and fallbacks.
+recursion. [examples/errors](examples/errors/main.al) shows retries and
+fallbacks.
 
 ### Templates
 
@@ -496,6 +496,16 @@ it, such as Antigravity. See [editors/vscode](editors/vscode/README.md).
   may do: which tools, models, files, hosts and commands are allowed, with
   spending and rate limits, and which actions need a human to approve them.
   The runtime would enforce the policy and log every decision.
+* **Run log.** A flag (`--log run.jsonl`) that writes every agent run,
+  prompt, answer, tool call and error to a JSONL file, with timings.
+* **Suspend and resume.** Record every effect (model calls, tools, MCP,
+  `bash`, `read`, `write`, `input`, `now`) and its result in the run log.
+  `--resume run.jsonl` reruns the program and returns logged results
+  instead of repeating them, then continues live where the log ends. Ctrl-C
+  or a `suspend()` builtin stops a run so it can be resumed later, and
+  `input()` with no terminal could suspend until someone answers. Spawned
+  tasks need log keys that don't depend on timing, and a resume should notice
+  when the code has changed since the log was written.
 
 ## What you can and can't build today
 
