@@ -328,11 +328,10 @@ relative to where you run `alang`, not to the file that calls it. See
 
 ## Permissions
 
-An agent asks before it makes a tool call that changes something. Reading
-files never asks, and neither do your own `@tool` functions. Writing files,
-running `bash` and calling MCP tools that aren't marked read-only do ask.
-Mark your own tools with `@tool(effect="edit")` to make them ask too. By
-default the question comes up in the terminal:
+By default, an agent asks for your approval before doing anything that changes
+something outside the program. Reading files and calling your own tools run
+freely. Writing or editing files, running shell commands, and calling MCP
+tools that are not marked read-only will pause and ask you in the terminal:
 
 ```python
 fixer = agent(
@@ -349,35 +348,42 @@ fixer wants to use bash (edit):
 Allow? [y]es, [n]o, [a]lways for bash:
 ```
 
-`a` allows that tool for the rest of the session. A denied call doesn't run,
-and the agent is told it was denied, so it can try something else. With no
-terminal (in CI, or with input piped in), such calls are denied.
+Reply yes or no for that single request, or choose always to allow that tool
+for the rest of the session. If you deny a request, the tool does not run and
+the agent is told it was denied, so it can try something else. When there is
+no terminal available (such as in CI, or with piped input), requests are denied
+automatically.
 
 ### Effects
 
-Every tool has an effect. `read` tools only look and never ask. `edit`
-tools can change something and ask first:
+Every tool is labeled by whether it can make changes:
 
-| Effect | Tools |
+| Effect | Applies to |
 |---|---|
-| none | your own `@tool` functions, agents used as tools |
-| `read` | `fs` reads (`read_file`, `list_dir`, `find_files`, `grep`), MCP tools marked read-only |
-| `edit` | `fs` writes (`write_file`, `edit_file`), `bash`, other MCP tools, your tools marked `@tool(effect="edit")` |
+| None | Your own tools by default, and agents used as tools |
+| Read | File reads and searches, and MCP tools marked read-only |
+| Edit | File writes and edits, shell commands, other MCP tools, and custom tools you mark as edits |
+
+Read-only tools and unlabeled tools run without asking. Edit tools ask first.
+Mark any of your own tools with `@tool(effect="edit")` if you want agents to
+ask before calling it too.
 
 ### Bypassing approval
 
-`permissions="bypass"` turns asking off for an agent. It is only allowed
-when you run `alang --allow-bypass`.
-
-`bypass` needs the flag so that a program, perhaps written by a coding
-agent, can't switch approval off by itself. The person running it decides.
+An agent can turn approval prompts off with `permissions="bypass"`, but only
+when you start Alang with `--allow-bypass`. That way a program written by a
+coding agent cannot switch approval off by itself. The person running it
+decides.
 
 ### Custom approvers
 
-`approver=` takes a function that gets the request (a unique `id`, plus
-`agent`, `tool`, `effect` and `input`) and returns `True` or `False`.
+Instead of the built-in terminal prompt, you can give an agent your own
+approval function. It receives the pending request (a unique ID, the agent
+name, the tool name, its effect, and its inputs) and returns true to allow the
+call or false to deny it.
 
-**Ask a person in your own words.** An approver can prompt with `input()`:
+**Ask a person in your own words.** Prompt interactively with your own
+message:
 
 ```python
 def ask(req):
@@ -387,8 +393,9 @@ def ask(req):
 ops = agent(tools=[bash], approver=ask)
 ```
 
-**Let a model screen first, and escalate to a person.** Approvers are plain
-functions, so they can call agents too:
+**Let a model screen first, and escalate to a person.** Because approvers are
+ordinary functions, one agent can check requests and only interrupt a person
+when something looks risky:
 
 ```python
 guard = agent(
@@ -404,8 +411,8 @@ def screened(req):
 ops = agent(tools=[bash], approver=screened)
 ```
 
-Every decision shows up in the trace, so you can see what was allowed and
-what was denied.
+Every decision shows up in the trace, so you can see what was allowed and what
+was denied. See [SPEC.md](SPEC.md) §10.4 for details.
 
 ## Composing agents
 
