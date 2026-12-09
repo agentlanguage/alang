@@ -10,7 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -210,8 +212,8 @@ chain = pipeline(writer, critic)
 	}
 }
 
-// fakeLLM is a scripted provider. A prompt of the form
-// "call TOOL {json}" makes it call that tool and report the result;
+// fakeLLM is a scripted provider. Lines of the form "call TOOL {json}"
+// in the prompt make it call those tools and report the results;
 // anything else is echoed back with the system prompt.
 func fakeLLM(log *[]llm.Request, mu *sync.Mutex) llm.Provider {
 	return llm.ProviderFunc(func(ctx context.Context, req llm.Request) (*llm.Result, error) {
@@ -220,8 +222,12 @@ func fakeLLM(log *[]llm.Request, mu *sync.Mutex) llm.Provider {
 		mu.Unlock()
 		turns, _ := req.State.([]llm.Turn)
 		turns = append(turns, llm.Turn{Role: "user", Text: req.Prompt})
-		var reply string
-		if rest, ok := strings.CutPrefix(req.Prompt, "call "); ok {
+		var said []string
+		for line := range strings.Lines(req.Prompt) {
+			rest, ok := strings.CutPrefix(strings.TrimSpace(line), "call ")
+			if !ok {
+				continue
+			}
 			name, input, _ := strings.Cut(rest, " ")
 			var tool *llm.Tool
 			for i := range req.Tools {
@@ -239,9 +245,11 @@ func fakeLLM(log *[]llm.Request, mu *sync.Mutex) llm.Provider {
 			if err != nil {
 				out = "error: " + err.Error()
 			}
-			reply = "tool said: " + out
-		} else {
-			reply = fmt.Sprintf("[%s] %s (turn %d)", req.System, req.Prompt, len(turns))
+			said = append(said, out)
+		}
+		reply := fmt.Sprintf("[%s] %s (turn %d)", req.System, req.Prompt, len(turns))
+		if said != nil {
+			reply = "tool said: " + strings.Join(said, "; ")
 		}
 		turns = append(turns, llm.Turn{Role: "assistant", Text: reply})
 		return &llm.Result{Text: reply, State: turns, Transcript: turns}, nil
@@ -346,6 +354,97 @@ team = supervisor(boss, a, b)
 	// the supervisor delegates to workers through tools
 	if v := eval(t, in, `team('call a {"task": "research"}')`); v != "tool said: [A] research (turn 1)" {
 		t.Errorf("supervisor: %v", v)
+	}
+}
+
+func TestDistribute(t *testing.T) {
+	var log []llm.Request
+	var mu sync.Mutex
+	in := New(fakeLLM(&log, &mu))
+	var events []Event
+	var emu sync.Mutex
+	in.Trace = func(e Event) { emu.Lock(); events = append(events, e); emu.Unlock() }
+	eval(t, in, `
+w = agent(instructions="W")
+v = agent(instructions="V", description="Checks facts.")
+planner = agent(instructions="plan")
+one = distribute(w, lead=planner, max_agents=2)
+two = distribute(w, v, lead=planner, combine=lambda rs: join([r.agent + ":" + r.output for r in rs], " | "))
+split = distribute(w, lead=lambda s: s.split(","), max_concurrency=1)
+auto = distribute(w)
+`)
+	got := eval(t, in, `one("""Research.
+call assign {"task": "part 1"}
+call assign {"task": "part 2"}
+call assign {"task": "part 3"}""")`)
+	if Repr(got) != `[{"agent": "w", "task": "part 1", "output": "[W] part 1 (turn 1)"}, {"agent": "w", "task": "part 2", "output": "[W] part 2 (turn 1)"}]` {
+		t.Errorf("distribute: %s", Repr(got))
+	}
+	plan := log[0]
+	if plan.System != "plan" || !strings.Contains(plan.Prompt, "at most 2") || plan.Tools[0].Name != "assign" {
+		t.Errorf("planner request = %+v", plan)
+	}
+
+	log = nil
+	got = eval(t, in, `two("""Write.
+call assign {"task": "draft", "agent": "w"}
+call assign {"task": "check", "agent": "v"}""")`)
+	if got != "w:[W] draft (turn 1) | v:[V] check (turn 1)" {
+		t.Errorf("distribute to two agents: %v", got)
+	}
+	if !strings.Contains(log[0].Prompt, "- v: Checks facts.") {
+		t.Errorf("planner prompt lists no agents: %s", log[0].Prompt)
+	}
+
+	if v := eval(t, in, `[r.output for r in split("a,b,c")]`); Repr(v) != `["[W] a (turn 1)", "[W] b (turn 1)", "[W] c (turn 1)"]` {
+		t.Errorf("function lead: %s", Repr(v))
+	}
+
+	// a planner that assigns nothing hands the whole task to the first member
+	events = nil
+	if v := eval(t, in, `auto("whole")[0].output`); v != "[W] whole (turn 1)" {
+		t.Errorf("no subtasks: %v", v)
+	}
+	if events[0].Agent != "planner" {
+		t.Errorf("default planner events = %+v", events)
+	}
+
+	for src, msg := range map[string]string{
+		`distribute(w, max_agents=0)`:                                "max_agents must be at least 1",
+		`parallel(w, max_agents=2)`:                                  "only applies to distribute",
+		`pipeline(w, max_concurrency=2)`:                             "only applies to parallel and distribute",
+		`distribute(w, lead=lambda s: [1, 2, 3], max_agents=2)("x")`: "max_agents is 2",
+	} {
+		_, err := in.Eval(context.Background(), src)
+		if err == nil || !strings.Contains(err.Error(), msg) {
+			t.Errorf("%s: err = %v, want %q", src, err, msg)
+		}
+	}
+}
+
+func TestMaxConcurrency(t *testing.T) {
+	var running, peak atomic.Int64
+	in := New(llm.ProviderFunc(func(ctx context.Context, req llm.Request) (*llm.Result, error) {
+		n := running.Add(1)
+		defer running.Add(-1)
+		for {
+			p := peak.Load()
+			if n <= p || peak.CompareAndSwap(p, n) {
+				break
+			}
+		}
+		time.Sleep(20 * time.Millisecond)
+		return &llm.Result{Text: req.Prompt}, nil
+	}))
+	eval(t, in, `
+w = agent()
+split = distribute(w, lead=lambda s: s.split(","), max_concurrency=2)
+`)
+	if v := eval(t, in, `len(split("a,b,c,d,e,f"))`); v != int64(6) {
+		t.Errorf("results = %v", v)
+	}
+	if p := peak.Load(); p != 2 {
+		t.Errorf("peak concurrency = %d, want 2", p)
 	}
 }
 

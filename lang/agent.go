@@ -535,14 +535,19 @@ func (a *Agent) Attr(name string) (Value, bool) {
 //	parallel    members run concurrently on the same input; results are
 //	            returned as a dict, or passed to `combine`
 //	supervisor  `lead` gets every member as a delegation tool
+//	distribute  `lead` splits the input into at most `max_agents`
+//	            subtasks, which members run with at most
+//	            `max_concurrency` at once
 type Swarm struct {
-	in          *Interp
-	Name        string
-	Description string
-	Mode        string
-	Members     []Value
-	Lead        Value
-	Combine     Value
+	in             *Interp
+	Name           string
+	Description    string
+	Mode           string
+	Members        []Value
+	Lead           Value
+	Combine        Value
+	MaxAgents      int // distribute: most subtasks the lead may hand out
+	MaxConcurrency int // parallel, distribute: most members running at once; 0 is no limit
 
 	named atomic.Bool
 }
@@ -550,7 +555,7 @@ type Swarm struct {
 func (s *Swarm) String() string { return fmt.Sprintf("<swarm %s (%s)>", s.Name, s.Mode) }
 
 func (in *Interp) newSwarm(kw *Dict) (*Swarm, error) {
-	s := &Swarm{in: in, Name: "swarm", Mode: "pipeline"}
+	s := &Swarm{in: in, Name: "swarm", Mode: "pipeline", MaxAgents: 10}
 	if kw == nil {
 		return nil, fmt.Errorf("swarm: expected agents=[...]")
 	}
@@ -575,6 +580,16 @@ func (in *Interp) newSwarm(kw *Dict) (*Swarm, error) {
 			s.Lead = v
 		case "combine":
 			s.Combine = v
+		case "max_agents", "max_concurrency":
+			var n int64
+			if n, err = asInt(v, k); err == nil && n < 1 {
+				err = fmt.Errorf("%s must be at least 1", k)
+			}
+			if k == "max_agents" {
+				s.MaxAgents = int(n)
+			} else {
+				s.MaxConcurrency = int(n)
+			}
 		default:
 			return nil, fmt.Errorf("swarm: unknown field %q", k)
 		}
@@ -596,8 +611,18 @@ func (in *Interp) newSwarm(kw *Dict) (*Swarm, error) {
 		if _, ok := s.Lead.(*Agent); !ok {
 			return nil, fmt.Errorf("swarm %s: supervisor mode needs lead=<agent>", s.Name)
 		}
+	case "distribute":
+		if _, ok := s.Lead.(Callable); s.Lead != nil && !ok {
+			return nil, fmt.Errorf("swarm %s: lead must be an agent or a function", s.Name)
+		}
 	default:
-		return nil, fmt.Errorf("swarm %s: unknown mode %q (pipeline, parallel, supervisor)", s.Name, s.Mode)
+		return nil, fmt.Errorf("swarm %s: unknown mode %q (pipeline, parallel, supervisor, distribute)", s.Name, s.Mode)
+	}
+	if _, ok := kw.m["max_agents"]; ok && s.Mode != "distribute" {
+		return nil, fmt.Errorf("swarm %s: max_agents only applies to distribute mode", s.Name)
+	}
+	if _, ok := kw.m["max_concurrency"]; ok && s.Mode != "parallel" && s.Mode != "distribute" {
+		return nil, fmt.Errorf("swarm %s: max_concurrency only applies to parallel and distribute modes", s.Name)
 	}
 	if len(s.Members) == 0 {
 		return nil, fmt.Errorf("swarm %s: no agents", s.Name)
@@ -648,31 +673,14 @@ func (s *Swarm) Call(ctx context.Context, args []Value, kw *Dict) (Value, error)
 		}
 		return v, nil
 	case "parallel":
-		results := make([]Value, len(s.Members))
-		errs := make([]error, len(s.Members))
-		var wg sync.WaitGroup
-		pctx, cancel := context.WithCancel(ctx)
-		defer cancel()
-		for i, m := range s.Members {
-			wg.Go(func() {
-				results[i], errs[i] = m.(Callable).Call(pctx, []Value{input}, nil)
-				if errs[i] != nil {
-					cancel() // one failure stops the siblings
-				}
-			})
+		results, err := s.runAll(ctx, len(s.Members), func(ctx context.Context, i int) (Value, error) {
+			return s.Members[i].(Callable).Call(ctx, []Value{input}, nil)
+		})
+		if err != nil {
+			return nil, err
 		}
-		wg.Wait()
 		d := NewDict()
-		// report the root failure rather than a sibling's cancellation
-		for _, err := range errs {
-			if err != nil && !errors.Is(err, context.Canceled) {
-				return nil, err
-			}
-		}
 		for i, m := range s.Members {
-			if errs[i] != nil {
-				return nil, errs[i]
-			}
 			name := memberName(m, i)
 			if _, dup := d.m[name]; dup {
 				name = fmt.Sprintf("%s_%d", name, i+1)
@@ -708,8 +716,233 @@ func (s *Swarm) Call(ctx context.Context, args []Value, kw *Dict) (Value, error)
 			return nil, err
 		}
 		return boss.Call(ctx, []Value{input}, nil)
+	case "distribute":
+		return s.distribute(ctx, input)
 	}
 	return nil, fmt.Errorf("swarm %s: unknown mode %q", s.Name, s.Mode)
+}
+
+// runAll calls fn(0) ... fn(n-1) concurrently, at most MaxConcurrency at
+// a time. The first failure cancels the rest.
+func (s *Swarm) runAll(ctx context.Context, n int, fn func(context.Context, int) (Value, error)) ([]Value, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	limit := s.MaxConcurrency
+	if limit <= 0 || limit > n {
+		limit = n
+	}
+	results := make([]Value, n)
+	errs := make([]error, n)
+	sem := make(chan struct{}, max(limit, 1))
+	var wg sync.WaitGroup
+	for i := range n {
+		select {
+		case sem <- struct{}{}:
+		case <-ctx.Done():
+			errs[i] = ctx.Err()
+			continue
+		}
+		wg.Go(func() {
+			defer func() { <-sem }()
+			results[i], errs[i] = fn(ctx, i)
+			if errs[i] != nil {
+				cancel() // one failure stops the siblings
+			}
+		})
+	}
+	wg.Wait()
+	// report the root failure rather than a sibling's cancellation
+	for _, err := range errs {
+		if err != nil && !errors.Is(err, context.Canceled) {
+			return nil, err
+		}
+	}
+	for _, err := range errs {
+		if err != nil {
+			return nil, err
+		}
+	}
+	return results, nil
+}
+
+// subtask is a piece of a distribute swarm's input, for one member.
+type subtask struct {
+	member int
+	task   string
+}
+
+func (s *Swarm) distribute(ctx context.Context, input Value) (Value, error) {
+	names := make([]string, len(s.Members))
+	for i, m := range s.Members {
+		names[i] = memberName(m, i)
+	}
+	tasks, err := s.plan(ctx, input, names)
+	if err != nil {
+		return nil, err
+	}
+	if len(tasks) == 0 {
+		// nothing to split: the first member takes the whole task
+		tasks = []subtask{{0, Str(input)}}
+	}
+	outs, err := s.runAll(ctx, len(tasks), func(ctx context.Context, i int) (Value, error) {
+		return s.Members[tasks[i].member].(Callable).Call(ctx, []Value{tasks[i].task}, nil)
+	})
+	if err != nil {
+		return nil, err
+	}
+	results := make([]Value, len(tasks))
+	for i, t := range tasks {
+		d := NewDict()
+		d.set("agent", names[t.member])
+		d.set("task", t.task)
+		d.set("output", outs[i])
+		results[i] = d
+	}
+	switch s.Combine.(type) {
+	case nil:
+		return NewList(results...), nil
+	case *Agent, *Swarm:
+		var b strings.Builder
+		fmt.Fprintf(&b, "Task:\n%s\n\nThe task was split into subtasks for different agents. Combine their results into one answer.\n", Str(input))
+		for i, t := range tasks {
+			fmt.Fprintf(&b, "\n<result from=%q task=%q>\n%s\n</result>\n", names[t.member], t.task, Str(outs[i]))
+		}
+		return s.Combine.(Callable).Call(ctx, []Value{b.String()}, nil)
+	case Callable:
+		return s.Combine.(Callable).Call(ctx, []Value{NewList(results...)}, nil)
+	}
+	return nil, fmt.Errorf("swarm %s: combine is not callable", s.Name)
+}
+
+// plan asks the lead to split input into subtasks. An agent lead hands
+// them out with an assign tool; a function lead returns them as a list
+// of strings, or of dicts with "task" and "agent".
+func (s *Swarm) plan(ctx context.Context, input Value, names []string) ([]subtask, error) {
+	member := func(name string) (int, error) {
+		if name == "" && len(names) == 1 {
+			return 0, nil
+		}
+		for i, n := range names {
+			if n == name {
+				return i, nil
+			}
+		}
+		return 0, fmt.Errorf("no agent named %q (agents: %s)", name, strings.Join(names, ", "))
+	}
+	lead, ok := s.Lead.(*Agent)
+	if s.Lead != nil && !ok {
+		v, err := s.Lead.(Callable).Call(ctx, []Value{input}, nil)
+		if err != nil {
+			return nil, err
+		}
+		l, ok := v.(*List)
+		if !ok {
+			return nil, fmt.Errorf("swarm %s: lead must return a list of subtasks, got %s", s.Name, typeName(v))
+		}
+		if len(l.Elems) > s.MaxAgents {
+			return nil, fmt.Errorf("swarm %s: lead returned %d subtasks; max_agents is %d", s.Name, len(l.Elems), s.MaxAgents)
+		}
+		var tasks []subtask
+		for _, e := range l.Elems {
+			t := subtask{task: Str(e)}
+			if d, ok := e.(*Dict); ok {
+				t.task = Str(d.m["task"])
+				name, _ := d.m["agent"].(string)
+				var err error
+				if t.member, err = member(name); err != nil {
+					return nil, fmt.Errorf("swarm %s: %v", s.Name, err)
+				}
+			}
+			tasks = append(tasks, t)
+		}
+		return tasks, nil
+	}
+	if lead == nil {
+		var err error
+		if lead, err = s.in.newAgent(nil, nil); err != nil {
+			return nil, err
+		}
+		lead.Name = "planner"
+		lead.Instructions = "You split work into independent subtasks for a team of agents."
+	}
+
+	var mu sync.Mutex
+	var tasks []subtask
+	props := map[string]any{
+		"task": map[string]any{"type": "string", "description": "The subtask, with all the context it needs."},
+	}
+	required := []string{"task"}
+	if len(names) > 1 {
+		props["agent"] = map[string]any{"type": "string", "enum": names, "description": "The agent to give it to."}
+		required = append(required, "agent")
+	}
+	assign := &Tool{
+		Name:        "assign",
+		Description: "Hands one subtask to an agent. Call it once per subtask.",
+		Schema:      map[string]any{"type": "object", "properties": props, "required": required},
+		Fn: &Builtin{Name: "assign", Fn: func(_ context.Context, _ []Value, kw *Dict) (Value, error) {
+			task, _ := kwArg(kw, "task", "").(string)
+			name, _ := kwArg(kw, "agent", "").(string)
+			if strings.TrimSpace(task) == "" {
+				return nil, fmt.Errorf("task is empty")
+			}
+			i, err := member(name)
+			if err != nil {
+				return nil, err
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if len(tasks) >= s.MaxAgents {
+				return nil, fmt.Errorf("all %d subtasks are assigned; stop assigning", s.MaxAgents)
+			}
+			tasks = append(tasks, subtask{i, task})
+			return fmt.Sprintf("assigned subtask %d to %s", len(tasks), names[i]), nil
+		}},
+	}
+	tools := []Value{}
+	if lead.Tools != nil {
+		tools = append(tools, lead.Tools)
+	}
+	kw := NewDict()
+	kw.set("tools", NewList(append(tools, assign)...))
+	planner, err := s.in.newAgent(kw, lead)
+	if err != nil {
+		return nil, err
+	}
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "Split the task below into independent subtasks, at most %d, and hand out each one with the assign tool. ", s.MaxAgents)
+	b.WriteString("Each subtask goes to a separate agent that sees only that subtask, so make it complete and self-contained. ")
+	b.WriteString("Use only as many subtasks as the task needs. When done, reply with a one-line summary of the plan.\n")
+	if len(names) > 1 {
+		b.WriteString("\nAgents:\n")
+		for i, m := range s.Members {
+			fmt.Fprintf(&b, "- %s", names[i])
+			if desc := memberDescription(m); desc != "" {
+				fmt.Fprintf(&b, ": %s", desc)
+			}
+			b.WriteString("\n")
+		}
+	}
+	fmt.Fprintf(&b, "\n<task>\n%s\n</task>", Str(input))
+	if _, err := planner.Call(ctx, []Value{b.String()}, nil); err != nil {
+		return nil, err
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	return tasks, nil
+}
+
+func memberDescription(v Value) string {
+	switch v := v.(type) {
+	case *Agent:
+		return v.Description
+	case *Swarm:
+		return v.Description
+	case *Tool:
+		return v.Description
+	}
+	return ""
 }
 
 func (s *Swarm) Attr(name string) (Value, bool) {
@@ -722,6 +955,10 @@ func (s *Swarm) Attr(name string) (Value, bool) {
 		return NewList(s.Members...), true
 	case "lead":
 		return s.Lead, true
+	case "max_agents":
+		return int64(s.MaxAgents), true
+	case "max_concurrency":
+		return int64(s.MaxConcurrency), true
 	case "run":
 		return &Builtin{Name: s.Name + ".run", Fn: s.Call}, true
 	}

@@ -377,6 +377,37 @@ call critic {"task": "critique: Fresh bread, every morning"}""")
   },
   {
     chapter: "Teams",
+    title: "Distribute",
+    text: `
+\`distribute(worker, ...)\` splits a big task into smaller ones and hands
+each to a worker. A planner decides the split: pass your own agent as
+\`lead=\`, or let alang use a default one.
+
+- \`max_agents\` caps how many subtasks the planner may create.
+- \`max_concurrency\` caps how many run at the same time.
+
+The result is a list with the \`agent\`, \`task\` and \`output\` of every
+subtask, or pass \`combine=\` to merge them. In the **Trace**, at most two
+researchers run at once. The demo model plans with
+\`call assign {"task": ...}\` lines; a real model decides on its own.`,
+    code: `researcher = agent(instructions="Research the question. Be brief.")
+
+team = distribute(researcher, max_agents=4, max_concurrency=2)
+results = team("""Compare how three cities handle bikes.
+call assign {"task": "bike lanes in Amsterdam"}
+call assign {"task": "bike lanes in Copenhagen"}
+call assign {"task": "bike lanes in Paris"}""")
+
+for r in results:
+    print(r.task, "->", r.output)
+
+# a function can do the planning too
+by_line = distribute(researcher, lead=lambda s: s.split("\\n"))
+len(by_line("tea\\ncoffee"))
+`,
+  },
+  {
+    chapter: "Teams",
     title: "Concurrency",
     text: `
 \`spawn\` starts work in the background and gives you a future right away.

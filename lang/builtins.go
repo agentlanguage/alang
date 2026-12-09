@@ -872,6 +872,7 @@ func (in *Interp) installBuiltins() {
 	}
 	in.def("pipeline", mkSwarm("pipeline"))
 	in.def("parallel", mkSwarm("parallel"))
+	in.def("distribute", mkSwarm("distribute"))
 	in.def("supervisor", func(ctx context.Context, args []Value, kw *Dict) (Value, error) {
 		if len(args) < 2 {
 			return nil, fmt.Errorf("supervisor(lead, worker, ...) needs a lead and at least one worker")

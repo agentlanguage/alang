@@ -74,7 +74,7 @@
       }
     },
     "block-field": {
-      "match": "(?<![A-Za-z0-9_.])(instructions|tools|model|max_turns|max_tokens|effort|agents|mode|combine|lead|command|args|url|headers|env|description|name|members)[ \\t]*(=)(?!=)",
+      "match": "(?<![A-Za-z0-9_.])(instructions|tools|model|max_turns|max_tokens|effort|agents|mode|combine|lead|max_agents|max_concurrency|command|args|url|headers|env|description|name|members)[ \\t]*(=)(?!=)",
       "captures": {
         "1": {
           "name": "variable.other.property.alang"
@@ -207,7 +207,7 @@
     },
     "builtin": {
       "name": "support.function.builtin.alang",
-      "match": "(?<!\\.)\\b(print|repr|str|int|float|bool|list|dict|type|len|range|map|pmap|filter|reduce|sum|min|max|sorted|reversed|enumerate|zip|any|all|flatten|join|split|partial|keys|values|items|get|abs|round|json|parse_json|read|write|env|now|sleep|input|load|try|error|assert|exit|agent|tool|swarm|pipeline|parallel|supervisor|mcp|fs|bash|llm|race|as_completed)\\b(?![ \\t]*=[^=])"
+      "match": "(?<!\\.)\\b(print|repr|str|int|float|bool|list|dict|type|len|range|map|pmap|filter|reduce|sum|min|max|sorted|reversed|enumerate|zip|any|all|flatten|join|split|partial|keys|values|items|get|abs|round|json|parse_json|read|write|env|now|sleep|input|load|try|error|assert|exit|agent|tool|swarm|pipeline|parallel|supervisor|distribute|mcp|fs|bash|llm|race|as_completed)\\b(?![ \\t]*=[^=])"
     },
     "function-call": {
       "match": "\\b([A-Za-z_][A-Za-z0-9_]*)(?=[ \\t]*\\()",
