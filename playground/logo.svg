@@ -18,7 +18,7 @@
   <!-- the |> twig, drawn first so the beak sits over it -->
   <g class="twig" fill="none" stroke-width="30">
     <path d="M738 208 V 642"/>
-    <path d="M752 352 L 862 468 L 784 548"/>
+    <path d="M778 346 L 854 425 L 778 504"/>
   </g>
   <!-- legs and perch -->
   <g class="crow" style="fill:none" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
