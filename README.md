@@ -451,8 +451,6 @@ You can build:
 
 You can't build yet:
 
-- Services. There is no web server, webhook or scheduler. A program starts,
-  does its work and exits.
 - Agents that call web APIs directly. There is no HTTP client yet. Use an
   MCP server or a shell command instead.
 - Long-term memory. Chat history is lost when the program exits. You can
