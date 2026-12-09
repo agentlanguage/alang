@@ -359,23 +359,6 @@ answer = await job
 results as they arrive. If one task fails, the others are cancelled. Catch
 errors inside a task with `try`/`except` to keep going despite failures.
 
-### Programs are folders
-
-```
-myapp/
-  main.al      # print(editor("Tighten this."))
-  agents.al    # editor = agent(instructions="...", tools=[word_count])
-  tools.al     # @tool  def word_count(text: str) -> int
-```
-
-A program is a folder, like a Go package. `alang myapp` (or
-`alang myapp/main.al`) runs every `.al` file in it as one unit, so a name
-defined in one file can be used in any other, whatever the file order, with
-no imports. alang parses every file first, then runs top-level statements in
-dependency order. `load("lib")` adds another folder the same way. There are
-no namespaces, paths are relative to where you run `alang`, and subfolders
-are not loaded. See SPEC §5.4.
-
 ### Files and shell
 
 ```python
@@ -398,6 +381,23 @@ archivist = agent(tools=[memory])
 ```
 
 Remote servers work too: set `url` instead of `command`.
+
+### Code structure
+
+```
+myapp/
+  main.al      # print(editor("Tighten this."))
+  agents.al    # editor = agent(instructions="...", tools=[word_count])
+  tools.al     # @tool  def word_count(text: str) -> int
+```
+
+A program is a folder, like a Go package. `alang myapp` (or
+`alang myapp/main.al`) runs every `.al` file in it as one unit, so a name
+defined in one file can be used in any other, whatever the file order, with
+no imports. alang parses every file first, then runs top-level statements in
+dependency order. `load("lib")` adds another folder the same way. There are
+no namespaces, paths are relative to where you run `alang`, and subfolders
+are not loaded. See SPEC §5.4.
 
 ## Editor support
 
