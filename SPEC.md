@@ -417,8 +417,12 @@ The files of a folder run as follows:
 3. Statements that depend on each other in a cycle, such as mutually
    recursive functions, keep their file order.
 
-- Define each top-level name in only one file. A statement that uses a name
-  defined in several places runs after all of them.
+- Only global names count. Parameters, names assigned inside a function, and
+  comprehension or template loop variables are local, so a local that
+  shares a global's name doesn't affect the order.
+- Define each top-level name in only one file. If a name is defined more
+  than once, a statement that uses it refers to the nearest earlier
+  definition (or, if there is none, the later ones).
 - Files that are already running are skipped, so loading the program's own
   folder, or a folder twice from within itself, does nothing.
 - Errors are reported with the file they came from. The playground has no

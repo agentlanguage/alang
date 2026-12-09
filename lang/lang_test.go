@@ -636,6 +636,50 @@ func TestInitOrder(t *testing.T) {
 	if want := "two\none 2\nthree\n"; out.String() != want {
 		t.Errorf("output = %q, want %q", out.String(), want)
 	}
+
+	// locals that share a global's name don't create dependencies, and a
+	// name defined twice refers to the nearest earlier definition
+	for name, src := range map[string]string{
+		"main.al": `
+def load_user(raw):
+    try:
+        parse_json(raw)
+    except e:
+        error("bad:", e)
+
+def show(xs):
+    [x * 2 for x in xs]
+
+print("first", load_user("{}"), show([1]))
+try:
+    load_user("{")
+except e:
+    print("second", e)
+for x in [7]:
+    print("third", x)
+total = 1
+print("fourth", total)
+total = total + 1
+print("fifth", total)
+print(f"""sixth {for x in [1, 2]}{x}{end}""")
+`,
+	} {
+		sub := filepath.Join(t.TempDir(), "p")
+		if err := os.MkdirAll(sub, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(sub, name), []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		out.Reset()
+		if err := in.Run(context.Background(), sub); err != nil {
+			t.Fatal(err)
+		}
+		want := "first {} [2]\nsecond bad: parse_json: unexpected end of JSON input\nthird 7\nfourth 1\nfifth 2\nsixth 12\n"
+		if out.String() != want {
+			t.Errorf("shadowing: output =\n%s\nwant\n%s", out.String(), want)
+		}
+	}
 }
 
 func TestRun(t *testing.T) {

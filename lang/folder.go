@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"strings"
 )
@@ -133,22 +132,29 @@ func (in *Interp) loadFolder(ctx context.Context, files []string) error {
 }
 
 // initOrder returns the indexes of stmts in the order they should run:
-// a statement comes after every other statement that defines a name it
-// refers to, and ties keep the original order.
+// a statement comes after the statement that defines each global name it
+// refers to, and ties keep the original order. When several statements
+// define a name, a use depends on the nearest earlier definition, or on the
+// later ones if there is none (and none in the statement itself).
 func initOrder(stmts []Stmt) []int {
-	definers := map[string][]int{}
+	definers := map[string][]int{} // in increasing order
 	for i, s := range stmts {
 		for _, name := range defines(s) {
-			definers[name] = append(definers[name], i)
+			if d := definers[name]; len(d) == 0 || d[len(d)-1] != i {
+				definers[name] = append(d, i)
+			}
 		}
 	}
 	deps := make([][]int, len(stmts))
 	for i, s := range stmts {
 		for name := range uses(s) {
-			for _, j := range definers[name] {
-				if j != i {
-					deps[i] = append(deps[i], j)
-				}
+			defs := definers[name]
+			k, self := slices.BinarySearch(defs, i) // defs[:k] come before i
+			switch {
+			case k > 0:
+				deps[i] = append(deps[i], defs[k-1])
+			case !self:
+				deps[i] = append(deps[i], defs...)
 			}
 		}
 	}
@@ -273,39 +279,157 @@ func definesAll(stmts []Stmt) []string {
 	return names
 }
 
-var identType = reflect.TypeOf(&Ident{})
-
-// uses returns every name a statement refers to, including inside function
-// bodies and templates. It over-approximates (a local that shares a global's
-// name counts), which can only add ordering constraints.
+// uses returns the global names a top-level statement refers to, including
+// inside the functions, lambdas and templates it contains. Names bound
+// locally (parameters, and names assigned in a function body, as in Python;
+// comprehension and template loop variables) don't count.
 func uses(s Stmt) map[string]bool {
-	names := map[string]bool{}
-	var walk func(v reflect.Value)
-	walk = func(v reflect.Value) {
-		switch v.Kind() {
-		case reflect.Pointer:
-			if v.IsNil() {
-				return
+	u := usesWalker{names: map[string]bool{}}
+	u.stmt(s, nil)
+	return u.names
+}
+
+type usesWalker struct{ names map[string]bool }
+
+// scope is the set of local names visible at a point; nil at top level.
+type scope map[string]bool
+
+func (sc scope) with(names ...string) scope {
+	out := scope{}
+	for n := range sc {
+		out[n] = true
+	}
+	for _, n := range names {
+		out[n] = true
+	}
+	return out
+}
+
+func (u usesWalker) stmts(ss []Stmt, sc scope) {
+	for _, s := range ss {
+		u.stmt(s, sc)
+	}
+}
+
+func (u usesWalker) stmt(s Stmt, sc scope) {
+	switch s := s.(type) {
+	case *ExprStmt:
+		u.expr(s.X, sc)
+	case *Assign:
+		u.expr(s.Value, sc)
+	case *Return:
+		u.expr(s.Value, sc)
+	case *IfStmt:
+		for _, c := range s.Conds {
+			u.expr(c, sc)
+		}
+		for _, b := range s.Blocks {
+			u.stmts(b, sc)
+		}
+	case *ForStmt:
+		u.expr(s.Iter, sc)
+		u.stmts(s.Body, sc)
+	case *TryStmt:
+		u.stmts(s.Body, sc)
+		u.stmts(s.Handler, sc)
+	case *Def:
+		for _, d := range s.Decorators {
+			u.expr(d, sc)
+		}
+		u.function(s.Params, sc, func(inner scope) {
+			inner = inner.with(definesAll(s.Body)...)
+			u.stmts(s.Body, inner)
+		})
+	}
+}
+
+// function walks parameter defaults in the outer scope and the body in a
+// scope that also holds the parameters.
+func (u usesWalker) function(params []Param, sc scope, body func(scope)) {
+	var names []string
+	for _, p := range params {
+		u.expr(p.Default, sc)
+		names = append(names, p.Name)
+	}
+	body(sc.with(names...))
+}
+
+func (u usesWalker) expr(e Expr, sc scope) {
+	switch e := e.(type) {
+	case *Ident:
+		if !sc[e.Name] {
+			u.names[e.Name] = true
+		}
+	case *FString:
+		u.tmpl(e.Parts, sc)
+	case *ListLit:
+		for _, x := range e.Elems {
+			u.expr(x, sc)
+		}
+	case *DictLit:
+		for _, en := range e.Entries {
+			u.expr(en.Key, sc)
+			u.expr(en.Value, sc)
+		}
+	case *Comprehension:
+		u.expr(e.Iter, sc)
+		inner := sc.with(e.Vars...)
+		u.expr(e.Key, inner)
+		u.expr(e.Elem, inner)
+		for _, c := range e.Conds {
+			u.expr(c, inner)
+		}
+	case *Spread:
+		u.expr(e.X, sc)
+	case *Unary:
+		u.expr(e.X, sc)
+	case *Binary:
+		u.expr(e.L, sc)
+		u.expr(e.R, sc)
+	case *Ternary:
+		u.expr(e.Cond, sc)
+		u.expr(e.Then, sc)
+		u.expr(e.Else, sc)
+	case *Lambda:
+		u.function(e.Params, sc, func(inner scope) { u.expr(e.Body, inner) })
+	case *Call:
+		u.expr(e.Fn, sc)
+		for _, a := range e.Args {
+			u.expr(a.Value, sc)
+		}
+	case *Attr:
+		u.expr(e.X, sc)
+	case *Index:
+		u.expr(e.X, sc)
+		u.expr(e.Index, sc)
+	case *Slice:
+		u.expr(e.X, sc)
+		u.expr(e.Lo, sc)
+		u.expr(e.Hi, sc)
+		u.expr(e.Step, sc)
+	case *Pipe:
+		u.expr(e.L, sc)
+		u.expr(e.R, sc)
+	case *Spawn:
+		u.expr(e.X, sc)
+	}
+}
+
+func (u usesWalker) tmpl(parts []TmplPart, sc scope) {
+	for _, p := range parts {
+		switch p := p.(type) {
+		case TmplExpr:
+			u.expr(p.X, sc)
+		case TmplFor:
+			u.expr(p.Iter, sc)
+			u.tmpl(p.Body, sc.with(p.Vars...))
+		case TmplIf:
+			for _, c := range p.Conds {
+				u.expr(c, sc)
 			}
-			if v.Type() == identType {
-				names[v.Interface().(*Ident).Name] = true
-				return
-			}
-			walk(v.Elem())
-		case reflect.Interface:
-			if !v.IsNil() {
-				walk(v.Elem())
-			}
-		case reflect.Struct:
-			for i := range v.NumField() {
-				walk(v.Field(i))
-			}
-		case reflect.Slice:
-			for i := range v.Len() {
-				walk(v.Index(i))
+			for _, b := range p.Bodies {
+				u.tmpl(b, sc)
 			}
 		}
 	}
-	walk(reflect.ValueOf(s))
-	return names
 }
