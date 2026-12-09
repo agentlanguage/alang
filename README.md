@@ -14,9 +14,8 @@ rebound to a new value.
 
 [Getting started](#getting-started) ·
 [The language](#the-language) ·
+[Agents](#agents-1) ·
 [Permissions](#permissions) ·
-[Composing agents](#composing-agents) ·
-[What you can and can't build today](#what-you-can-and-cant-build-today) ·
 [Roadmap](#roadmap) ·
 [History](#history) ·
 [License](#license)
@@ -326,95 +325,7 @@ Run `alang blog` from the folder that holds both: `load` paths are
 relative to where you run `alang`, not to the file that calls it. See
 [SPEC.md](SPEC.md) §5.4.
 
-## Permissions
-
-By default, an agent asks for your approval before doing anything that changes
-something outside the program. Reading files and calling your own tools run
-freely. Writing or editing files, running shell commands, and calling MCP
-tools that are not marked read-only will pause and ask you in the terminal:
-
-```python
-fixer = agent(
-    instructions="Make the failing test pass.",
-    tools=[fs(".", write=True), bash],
-)
-
-fixer("go test ./... fails in parser_test.go; fix it.")
-```
-
-```
-fixer wants to use bash (edit):
-  {"command": "go test ./..."}
-Allow? [y]es, [n]o, [a]lways for bash:
-```
-
-Reply yes or no for that single request, or choose always to allow that tool
-for the rest of the session. If you deny a request, the tool does not run and
-the agent is told it was denied, so it can try something else. When there is
-no terminal available (such as in CI, or with piped input), requests are denied
-automatically.
-
-### Effects
-
-Every tool is labeled by whether it can make changes:
-
-| Effect | Applies to |
-|---|---|
-| None | Your own tools by default, and agents used as tools |
-| Read | File reads and searches, and MCP tools marked read-only |
-| Edit | File writes and edits, shell commands, other MCP tools, and custom tools you mark as edits |
-
-Read-only tools and unlabeled tools run without asking. Edit tools ask first.
-Mark any of your own tools with `@tool(effect="edit")` if you want agents to
-ask before calling it too.
-
-### Bypassing approval
-
-An agent can turn approval prompts off with `permissions="bypass"`, but only
-when you start Alang with `--allow-bypass`. That way a program written by a
-coding agent cannot switch approval off by itself. The person running it
-decides.
-
-### Custom approvers
-
-Instead of the built-in terminal prompt, you can give an agent your own
-approval function. It receives the pending request (a unique ID, the agent
-name, the tool name, its effect, and its inputs) and returns true to allow the
-call or false to deny it.
-
-**Ask a person in your own words.** Prompt interactively with your own
-message:
-
-```python
-def ask(req):
-    print(f"{req.agent} wants to run: {req.input.command}")
-    return input("Run it? [y/N] ") == "y"
-
-ops = agent(tools=[bash], approver=ask)
-```
-
-**Let a model screen first, and escalate to a person.** Because approvers are
-ordinary functions, one agent can check requests and only interrupt a person
-when something looks risky:
-
-```python
-guard = agent(
-    instructions="You review shell commands. Reply SAFE or UNSAFE and nothing else.",
-)
-
-def screened(req):
-    verdict = guard(req.input.command)
-    if "UNSAFE" not in verdict:
-        return True
-    return input(f"guard flagged {repr(req.input.command)}. Run anyway? [y/N] ") == "y"
-
-ops = agent(tools=[bash], approver=screened)
-```
-
-Every decision shows up in the trace, so you can see what was allowed and what
-was denied. See [SPEC.md](SPEC.md) §10.4 for details.
-
-## Composing agents
+## Agents
 
 Agents, swarms and functions are all values that take a prompt and return
 text, so they plug into each other freely. A few patterns:
@@ -570,6 +481,94 @@ Without a `lead`, a default planner splits the task.
 
 Every agent call shows up in the trace (`:trace on` in the REPL, or the
 playground's Trace tab), so you can see who called whom and with what.
+
+## Permissions
+
+By default, an agent asks for your approval before doing anything that changes
+something outside the program. Reading files and calling your own tools run
+freely. Writing or editing files, running shell commands, and calling MCP
+tools that are not marked read-only will pause and ask you in the terminal:
+
+```python
+fixer = agent(
+    instructions="Make the failing test pass.",
+    tools=[fs(".", write=True), bash],
+)
+
+fixer("go test ./... fails in parser_test.go; fix it.")
+```
+
+```
+fixer wants to use bash (edit):
+  {"command": "go test ./..."}
+Allow? [y]es, [n]o, [a]lways for bash:
+```
+
+Reply yes or no for that single request, or choose always to allow that tool
+for the rest of the session. If you deny a request, the tool does not run and
+the agent is told it was denied, so it can try something else. When there is
+no terminal available (such as in CI, or with piped input), requests are denied
+automatically.
+
+### Effects
+
+Every tool is labeled by whether it can make changes:
+
+| Effect | Applies to |
+|---|---|
+| None | Your own tools by default, and agents used as tools |
+| Read | File reads and searches, and MCP tools marked read-only |
+| Edit | File writes and edits, shell commands, other MCP tools, and custom tools you mark as edits |
+
+Read-only tools and unlabeled tools run without asking. Edit tools ask first.
+Mark any of your own tools with `@tool(effect="edit")` if you want agents to
+ask before calling it too.
+
+### Bypassing approval
+
+An agent can turn approval prompts off with `permissions="bypass"`, but only
+when you start Alang with `--allow-bypass`. That way a program written by a
+coding agent cannot switch approval off by itself. The person running it
+decides.
+
+### Custom approvers
+
+Instead of the built-in terminal prompt, you can give an agent your own
+approval function. It receives the pending request (a unique ID, the agent
+name, the tool name, its effect, and its inputs) and returns true to allow the
+call or false to deny it.
+
+**Ask a person in your own words.** Prompt interactively with your own
+message:
+
+```python
+def ask(req):
+    print(f"{req.agent} wants to run: {req.input.command}")
+    return input("Run it? [y/N] ") == "y"
+
+ops = agent(tools=[bash], approver=ask)
+```
+
+**Let a model screen first, and escalate to a person.** Because approvers are
+ordinary functions, one agent can check requests and only interrupt a person
+when something looks risky:
+
+```python
+guard = agent(
+    instructions="You review shell commands. Reply SAFE or UNSAFE and nothing else.",
+)
+
+def screened(req):
+    verdict = guard(req.input.command)
+    if "UNSAFE" not in verdict:
+        return True
+    return input(f"guard flagged {repr(req.input.command)}. Run anyway? [y/N] ") == "y"
+
+ops = agent(tools=[bash], approver=screened)
+```
+
+Every decision shows up in the trace, so you can see what was allowed and what
+was denied. See [SPEC.md](SPEC.md) §10.4 for details.
 
 ## What you can and can't build today
 
