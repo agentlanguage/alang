@@ -450,56 +450,6 @@ print(wiki_bot("Old meeting notes"))
   },
   {
     chapter: "Permissions",
-    title: "Composing approvers",
-    text: `
-Approvers are plain functions, so you can build them from smaller ones.
-
-\`audited\` wraps any approver and logs every decision with the
-request's \`id\`. \`all_of\` allows a call only if every approver it is
-given allows it, and passes on the first refusal.`,
-    code: `@tool(effect="edit")
-def post(message: str) -> str:
-    "Posts a message to the team chat."
-    return "posted: " + message
-
-def no_secrets(req):
-    if "password" in req.input.message.lower():
-        return {"allow": False, "message": "Never post passwords"}
-    return True
-
-def short(req):
-    if len(req.input.message) > 40:
-        return {"allow": False, "message": "Keep it under 40 characters"}
-    return True
-
-def all_of(*approvers):
-    def check(req):
-        for a in approvers:
-            decision = a(req)
-            if decision != True:
-                return decision
-        return True
-    return check
-
-def audited(approve):
-    def check(req):
-        decision = approve(req)
-        print(f"audit {req.id[:8]}: {req.tool} -> {decision}")
-        return decision
-    return check
-
-assistant = agent(
-    instructions="You post updates to the team chat.",
-    tools=[post],
-    approver=audited(all_of(no_secrets, short)),
-)
-assistant("Lunch is at noon")
-assistant("The password is hunter2")
-assistant("Reminder: the quarterly planning meeting moved to Thursday")
-`,
-  },
-  {
-    chapter: "Permissions",
     title: "Bypass",
     text: `
 \`permissions="bypass"\` turns asking off: every call runs. It is meant
