@@ -14,7 +14,8 @@ rebound to a new value.
 
 [Getting started](#getting-started) ·
 [The language](#the-language) ·
-[Agents](#agents-1) ·
+[Tools](#tools) ·
+[Agents](#agents) ·
 [Permissions](#permissions) ·
 [Roadmap](#roadmap) ·
 [History](#history) ·
@@ -147,7 +148,68 @@ only a `{for}`, `{if}`, `{else}` or `{end}` tag disappear from the output.
 the context stays current:
 `agent(instructions=lambda: support_instructions(lookup(customer_id)))`.
 
-### Tools
+### Concurrency
+
+`spawn` starts work in the background and `await` collects the results:
+
+```python
+summaries = await [spawn summarizer(d) for d in docs]
+
+job = spawn researcher("a deep question")
+# ... other work ...
+answer = await job
+```
+
+`race` returns whichever task finishes first, and `as_completed` hands you
+results as they arrive. If one task fails, the others are cancelled. Catch
+errors inside a task with `try`/`except` to keep going despite failures.
+
+`as_completed` returns a stream. A `for` loop takes each result as soon as
+it is ready, instead of waiting for the slowest. With a dict of tasks, it
+yields `[key, result]` pairs:
+
+```python
+topics = ["tides", "rainbows", "auroras"]
+jobs = {t: spawn explainer(f"Explain {t} in one sentence.") for t in topics}
+
+for topic, answer in as_completed(jobs):
+    print(f"{topic}: {answer}")      # fastest first
+```
+
+A stream can be read only once. `list(stream)` waits for all of it.
+
+### Code structure
+
+```
+myapp/
+  main.al      # print(editor("Tighten this."))
+  agents.al    # editor = agent(instructions="...", tools=[word_count])
+  tools.al     # @tool  def word_count(text: str) -> int
+```
+
+A program is a folder. `alang myapp` (or
+`alang myapp/main.al`) runs every `.al` file in it as one unit, so a name
+defined in one file can be used in any other, whatever the file order, with
+no imports. Alang parses every file first, then runs top-level statements in
+dependency order. There are no namespaces, and subfolders are not loaded.
+
+A library is a folder of definitions that other programs share. `load`
+adds its names to the program:
+
+```
+textkit/
+  tools.al     # @tool  def word_count(text: str) -> int
+  agents.al    # editor = agent(instructions="...", tools=[word_count])
+blog/
+  main.al      # load("textkit")
+               # print(editor(read("draft.md")))
+```
+
+Run `alang blog` from the folder that holds both: `load` paths are
+relative to where you run `alang`, not to the file that calls it. See
+[SPEC.md](SPEC.md) §5.4.
+
+## Tools
 
 Any function can be a tool an agent can call. Mark it with `@tool`: the type
 hints and docstring become the schema the model sees, so it knows what the
@@ -196,7 +258,34 @@ Tools can also come from `fs(".")` ([Files and shell](#files-and-shell)),
 `bash` (shell commands) and `mcp(...)` ([MCP](#mcp)), and an agent can be a
 tool of another agent.
 
-### Agents
+### Files and shell
+
+```python
+repo = fs(".")                       # read-only file tools, kept inside "."
+repo.grep("TODO")
+
+fixer = agent(tools=[fs(".", write=True), bash])
+```
+
+`fs` gives an agent tools to read, search and (with `write=True`) edit files,
+without letting it reach outside the folder you choose. `bash` runs shell
+commands. It has no such limits, so by default an agent asks before every
+command and every file edit (see [Permissions](#permissions)).
+
+### MCP
+
+```python
+memory = mcp(command="npx", args=["-y", "@modelcontextprotocol/server-memory"])
+
+archivist = agent(tools=[memory])
+```
+
+Remote servers work too: set `url` instead of `command`.
+
+## Agents
+
+Agents, swarms and functions are all values that take a prompt and return
+text, so they plug into each other freely.
 
 ```python
 researcher = agent(
@@ -239,96 +328,6 @@ swarm(
     combine=writer,
 )
 ```
-
-### Concurrency
-
-`spawn` starts work in the background and `await` collects the results:
-
-```python
-summaries = await [spawn summarizer(d) for d in docs]
-
-job = spawn researcher("a deep question")
-# ... other work ...
-answer = await job
-```
-
-`race` returns whichever task finishes first, and `as_completed` hands you
-results as they arrive. If one task fails, the others are cancelled. Catch
-errors inside a task with `try`/`except` to keep going despite failures.
-
-`as_completed` returns a stream. A `for` loop takes each result as soon as
-it is ready, instead of waiting for the slowest. With a dict of tasks, it
-yields `[key, result]` pairs:
-
-```python
-topics = ["tides", "rainbows", "auroras"]
-jobs = {t: spawn explainer(f"Explain {t} in one sentence.") for t in topics}
-
-for topic, answer in as_completed(jobs):
-    print(f"{topic}: {answer}")      # fastest first
-```
-
-A stream can be read only once. `list(stream)` waits for all of it.
-
-### Files and shell
-
-```python
-repo = fs(".")                       # read-only file tools, kept inside "."
-repo.grep("TODO")
-
-fixer = agent(tools=[fs(".", write=True), bash])
-```
-
-`fs` gives an agent tools to read, search and (with `write=True`) edit files,
-without letting it reach outside the folder you choose. `bash` runs shell
-commands. It has no such limits, so by default an agent asks before every
-command and every file edit (see [Permissions](#permissions)).
-
-### MCP
-
-```python
-memory = mcp(command="npx", args=["-y", "@modelcontextprotocol/server-memory"])
-
-archivist = agent(tools=[memory])
-```
-
-Remote servers work too: set `url` instead of `command`.
-
-### Code structure
-
-```
-myapp/
-  main.al      # print(editor("Tighten this."))
-  agents.al    # editor = agent(instructions="...", tools=[word_count])
-  tools.al     # @tool  def word_count(text: str) -> int
-```
-
-A program is a folder. `alang myapp` (or
-`alang myapp/main.al`) runs every `.al` file in it as one unit, so a name
-defined in one file can be used in any other, whatever the file order, with
-no imports. Alang parses every file first, then runs top-level statements in
-dependency order. There are no namespaces, and subfolders are not loaded.
-
-A library is a folder of definitions that other programs share. `load`
-adds its names to the program:
-
-```
-textkit/
-  tools.al     # @tool  def word_count(text: str) -> int
-  agents.al    # editor = agent(instructions="...", tools=[word_count])
-blog/
-  main.al      # load("textkit")
-               # print(editor(read("draft.md")))
-```
-
-Run `alang blog` from the folder that holds both: `load` paths are
-relative to where you run `alang`, not to the file that calls it. See
-[SPEC.md](SPEC.md) §5.4.
-
-## Agents
-
-Agents, swarms and functions are all values that take a prompt and return
-text, so they plug into each other freely. A few patterns:
 
 ### Delegation
 
