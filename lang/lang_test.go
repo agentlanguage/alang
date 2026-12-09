@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -559,6 +560,94 @@ func TestTryExcept(t *testing.T) {
 	cancel()
 	if _, err := New(nil).Eval(ctx, "try:\n    1\nexcept:\n    2"); !errors.Is(err, context.Canceled) {
 		t.Errorf("cancelled: err = %v", err)
+	}
+}
+
+func TestLoad(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, src string) {
+		t.Helper()
+		p := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// a.al uses names from b.al and c.al at load time: like a Go package,
+	// file order doesn't matter
+	write("lib/a.al", "team = [editor, critic]\nreport = summary()\nlog = log_line('a')\n")
+	write("lib/b.al", "editor = 'editor'\ndef summary():\n    f'{len(team)} members, limit {LIMIT}'\nlog2 = log_line('b')\n")
+	write("lib/c.al", "critic = 'critic'\nLIMIT = 3\ndef log_line(s):\n    s + '!'\n")
+	// mutual recursion across files
+	write("lib/d.al", "def is_even(n):\n    True if n == 0 else is_odd(n - 1)\n")
+	write("lib/e.al", "def is_odd(n):\n    False if n == 0 else is_even(n - 1)\n")
+	write("lib/notes.txt", "not alang (\n")
+	write("lib/sub/c.al", "error('subfolders are not loaded')\n")
+	write("single.al", "greeting = 'hi'\n")
+	write("empty/readme.md", "nothing here\n")
+	write("bad/x.al", "1 / 0\n")
+	// a parse error anywhere stops the folder before anything runs
+	write("broken/a.al", "ran = True\n")
+	write("broken/b.al", "def (\n")
+
+	in := New(nil)
+	q := func(p string) string { return strconv.Quote(filepath.Join(dir, p)) }
+	v := eval(t, in, "load("+q("lib")+")\n[team, report, log, log2, is_even(10)]")
+	if want := `[["editor", "critic"], "2 members, limit 3", "a!", "b!", True]`; Repr(v) != want {
+		t.Errorf("folder: got %s, want %s", Repr(v), want)
+	}
+	if _, err := in.Eval(context.Background(), "load("+q("single.al")+")"); err == nil || !strings.Contains(err.Error(), "load takes a folder") {
+		t.Errorf("file: err = %v, want a folder-only error", err)
+	}
+	for path, want := range map[string]string{
+		"empty":   "no .al files",
+		"bad":     filepath.Join("bad", "x.al"),
+		"broken":  filepath.Join("broken", "b.al"),
+		"missing": "no such file",
+	} {
+		_, err := in.Eval(context.Background(), "load("+q(path)+")")
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("load(%s): err = %v, want %q", path, err, want)
+		}
+	}
+	if _, ok := in.Globals.Get("ran"); ok {
+		t.Error("broken folder: a.al ran despite a parse error in b.al")
+	}
+}
+
+func TestInitOrder(t *testing.T) {
+	// print order follows file order when there are no dependencies
+	in := New(nil)
+	var out bytes.Buffer
+	in.Out = &out
+	dir := t.TempDir()
+	for name, src := range map[string]string{
+		"1.al": "print('one', two)\n",
+		"2.al": "print('two')\ntwo = 2\n",
+		"3.al": "print('three')\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	eval(t, in, "load("+strconv.Quote(dir)+")")
+	if want := "two\none 2\nthree\n"; out.String() != want {
+		t.Errorf("output = %q, want %q", out.String(), want)
+	}
+
+	// a script can load its own folder; it is not run a second time
+	out.Reset()
+	main := filepath.Join(dir, "main.al")
+	if err := os.WriteFile(main, []byte("load("+strconv.Quote(dir)+")\nprint('main', two)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := in.EvalFile(context.Background(), main); err != nil {
+		t.Fatal(err)
+	}
+	if want := "two\none 2\nthree\nmain 2\n"; out.String() != want {
+		t.Errorf("self-load output = %q, want %q", out.String(), want)
 	}
 }
 

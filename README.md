@@ -230,6 +230,20 @@ answer = await job
 results as they arrive. If one task fails, the others are cancelled. Catch
 errors inside a task with `try`/`except` to keep going despite failures.
 
+### Loading code
+
+```python
+load("lib")           # loads every .al file in lib/ as one unit
+load(".")             # loads the files next to this script
+```
+
+`load` takes folders, not files. The files in a folder work like a Go
+package: a name defined in one file can be used in any other, whatever the
+file order. alang parses every file first, then runs top-level statements in
+dependency order. A script that loads its own folder isn't run a second
+time. There is no `import` and no namespaces, paths are relative to where
+you run `alang`, and subfolders are not loaded. See SPEC §5.4.
+
 ### Files and shell
 
 ```python

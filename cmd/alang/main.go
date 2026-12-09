@@ -14,6 +14,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -28,7 +29,7 @@ const help = `alang REPL — a mini functional Python for agents
 
   :help            show this help
   :env             list global names
-  :load FILE       run a file in this session
+  :load FOLDER     run every .al file in a folder in this session
   :trace on|off    show agent tool calls (default on)
   :cancel          cancel background tasks started with spawn
   :quit            exit (or exit(), Ctrl-D)
@@ -61,12 +62,8 @@ func main() {
 			fmt.Print("usage: alang [file.al]\n\n" + help)
 			return
 		}
-		src, err := os.ReadFile(os.Args[1])
-		if err != nil {
-			fatal(err)
-		}
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-		_, err = in.Eval(ctx, string(src))
+		_, err := in.EvalFile(ctx, os.Args[1])
 		stop()
 		var exit *lang.ExitError
 		switch {
@@ -321,13 +318,9 @@ func command(in *lang.Interp, cmd string, tracing *bool) (quit bool) {
 			fmt.Printf("  %-16s %s\n", n, clip(lang.Repr(v), 60))
 		}
 	case "load":
-		src, err := os.ReadFile(arg)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "error:", err)
-			break
-		}
-		if _, err := in.Eval(context.Background(), string(src)); err != nil {
-			fmt.Fprintf(os.Stderr, "error: %s: %v\n", arg, err)
+		// same as load(arg)
+		if _, err := in.Eval(context.Background(), "load("+strconv.Quote(arg)+")"); err != nil {
+			fmt.Fprintln(os.Stderr, "error:", lang.Message(err))
 		}
 	case "trace":
 		switch arg {

@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -768,18 +769,33 @@ func (in *Interp) installBuiltins() {
 		return nil, &ExitError{Code: int(n)}
 	})
 	in.def("load", func(ctx context.Context, args []Value, kw *Dict) (Value, error) {
+		// load(folder): evaluates every .al file in a folder, as one unit,
+		// in the global scope. Single files can't be loaded.
 		if err := nargs("load", args, 1, 1); err != nil {
 			return nil, err
 		}
-		b, err := os.ReadFile(Str(args[0]))
+		path := Str(args[0])
+		info, err := os.Stat(path)
 		if err != nil {
 			return nil, err
 		}
-		_, err = in.Eval(ctx, string(b))
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", Str(args[0]), err)
+		if !info.IsDir() {
+			return nil, fmt.Errorf("load: %s is a file; load takes a folder, e.g. load(%q)", path, filepath.Dir(path))
 		}
-		return nil, nil
+		entries, err := os.ReadDir(path) // sorted by name
+		if err != nil {
+			return nil, err
+		}
+		var files []string
+		for _, e := range entries {
+			if !e.IsDir() && strings.HasSuffix(e.Name(), ".al") {
+				files = append(files, filepath.Join(path, e.Name()))
+			}
+		}
+		if len(files) == 0 {
+			return nil, fmt.Errorf("load: no .al files in %s", path)
+		}
+		return nil, in.loadFolder(ctx, files)
 	})
 
 	// ---- agentic builtins ----

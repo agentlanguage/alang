@@ -82,7 +82,8 @@ type Interp struct {
 
 	mu      sync.Mutex
 	closers []io.Closer
-	outMu   sync.Mutex // serializes print from concurrent tasks
+	running map[string]bool // absolute paths of files being evaluated
+	outMu   sync.Mutex      // serializes print from concurrent tasks
 }
 
 // New returns an interpreter wired to the given model provider.

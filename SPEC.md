@@ -394,6 +394,32 @@ before the call. `and` and `or` short-circuit, and return the operand that
 decided the result (as in Python). `x if c else y` evaluates only the taken
 branch.
 
+### 5.4 Loading folders
+
+`load(folder)` evaluates code in the global scope, so what it defines
+becomes global. There are no modules or namespaces. Relative paths are
+resolved against the current directory.
+
+- `load` only takes folders. Passing a file is an error; put the file in a
+  folder and load that.
+- A folder's `.al` files (not those in subfolders) form one unit, like the
+  files of a Go package. Names defined in one file can be used in any other,
+  whatever the file order:
+  1. Every file is parsed first. A syntax error in any file stops the load
+     before anything runs.
+  2. Top-level statements then run in dependency order: a statement runs
+     after the statements that define the names it uses, directly or
+     through the functions it calls. Statements with no such constraint run
+     in file order (files sorted by name), so output order is predictable.
+  3. Statements that depend on each other in a cycle, such as mutually
+     recursive functions, keep their file order.
+- Define each top-level name in only one file. A statement that uses a name
+  defined in several places runs after all of them.
+- Files that are already running are skipped. A script can call `load(".")`
+  to load the files next to it without running itself again.
+- Errors are reported with the file they came from. The playground has no
+  files, so `load` is not available there.
+
 ## 6. Expressions and operators
 
 ### 6.1 Arithmetic
@@ -1044,7 +1070,7 @@ character), dict (by key) or stream.
 | `now([layout])` | the local time, formatted with a Go time layout (default RFC 3339) |
 | `sleep(secs)` | pauses; cancellable |
 | `input([prompt])` | reads a line from stdin |
-| `load(path)` | evaluates a file in the global scope; returns `None` |
+| `load(folder)` | evaluates every `.al` file in a folder, as one unit, in the global scope (§5.4); returns `None` |
 
 Unlike `fs`, `read` and `write` are not confined to a directory, and they are
 not tools.
