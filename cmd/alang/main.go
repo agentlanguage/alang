@@ -20,8 +20,8 @@ import (
 	"github.com/peterh/liner"
 	"golang.org/x/term"
 
+	"github.com/agentlanguage/alang/internal/llm"
 	"github.com/agentlanguage/alang/lang"
-	"github.com/agentlanguage/alang/llm"
 )
 
 const help = `alang REPL — a mini functional Python for agents

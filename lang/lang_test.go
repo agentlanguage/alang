@@ -16,7 +16,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/agentlanguage/alang/llm"
+	"github.com/agentlanguage/alang/internal/llm"
 )
 
 func eval(t *testing.T, in *Interp, src string) Value {

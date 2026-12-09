@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/agentlanguage/alang/llm"
+	"github.com/agentlanguage/alang/internal/llm"
 )
 
 // Env is a lexical scope.

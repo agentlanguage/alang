@@ -33,8 +33,8 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/option"
 	"google.golang.org/genai"
 
+	"github.com/agentlanguage/alang/internal/llm"
 	"github.com/agentlanguage/alang/lang"
-	"github.com/agentlanguage/alang/llm"
 )
 
 var (

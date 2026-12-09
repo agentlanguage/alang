@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/agentlanguage/alang/llm"
+	"github.com/agentlanguage/alang/internal/llm"
 )
 
 func fsFixture(t *testing.T) (dir string, in *Interp) {

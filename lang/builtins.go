@@ -13,7 +13,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/agentlanguage/alang/llm"
+	"github.com/agentlanguage/alang/internal/llm"
 )
 
 // Version is the alang version.

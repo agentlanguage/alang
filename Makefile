@@ -28,7 +28,7 @@ vet:
 	$(GO) vet ./...
 
 fmt:
-	gofmt -w lang llm cmd
+	gofmt -w lang internal cmd
 
 check: vet test
 

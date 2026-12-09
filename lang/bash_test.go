@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agentlanguage/alang/llm"
+	"github.com/agentlanguage/alang/internal/llm"
 )
 
 func TestBash(t *testing.T) {

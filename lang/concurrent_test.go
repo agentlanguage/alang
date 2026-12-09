@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agentlanguage/alang/llm"
+	"github.com/agentlanguage/alang/internal/llm"
 )
 
 // concurrencyProbe installs work(x, ms=10): it sleeps, then returns x. It
