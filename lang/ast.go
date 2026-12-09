@@ -153,6 +153,12 @@ type (
 		Iter Expr
 		Body []Stmt
 	}
+	TryStmt struct {
+		Pos     Pos
+		Body    []Stmt
+		Name    string // `except name:` binds the error message; "" for a bare except
+		Handler []Stmt
+	}
 	Def struct {
 		Pos        Pos
 		Name       string
@@ -186,4 +192,5 @@ func (n *Return) P() Pos        { return n.Pos }
 func (n *Pass) P() Pos          { return n.Pos }
 func (n *IfStmt) P() Pos        { return n.Pos }
 func (n *ForStmt) P() Pos       { return n.Pos }
+func (n *TryStmt) P() Pos       { return n.Pos }
 func (n *Def) P() Pos           { return n.Pos }

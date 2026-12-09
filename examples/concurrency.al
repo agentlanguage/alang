@@ -35,5 +35,16 @@ print(race(spawn fetch("primary", secs=1), spawn fetch("replica", secs=0.1)))
 print(range(8) |> pmap(lambda i: fetch(f"job{i}", secs=0.1), limit=4) |> len)
 
 # deadlines and failure handling compose
-print(try(lambda: await(spawn fetch("hung", secs=10), timeout=0.2), lambda e: f"gave up: {e}"))
-print(await [spawn try(lambda: error("flaky"), "default"), spawn fetch("fine")])
+try:
+    print(await(spawn fetch("hung", secs=10), timeout=0.2))
+except e:
+    print("gave up:", e)
+
+# catch inside a task, and its failure doesn't cancel the others
+def flaky():
+    try:
+        error("flaky")
+    except:
+        "default"
+
+print(await [spawn flaky(), spawn fetch("fine")])

@@ -53,6 +53,12 @@ def classify(n):
         pass
     "positive"
 
+def load(text):
+    try:
+        parse_json(text)
+    except e:
+        error("bad config:", e)
+
 add = lambda x, y=1: x + y
 merged = {**base, "k": 1} | {"model": "gemini-neon"}
 joined = [*xs, *ys]

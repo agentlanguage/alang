@@ -37,8 +37,8 @@
     }
   },
   "indentationRules": {
-    "increaseIndentPattern": "^\\s*(?:def|agent|swarm|mcp|if|elif|else|for)\\b.*:\\s*(?:#.*)?$",
-    "decreaseIndentPattern": "^\\s*(?:elif|else)\\b.*:\\s*(?:#.*)?$"
+    "increaseIndentPattern": "^\\s*(?:def|agent|swarm|mcp|if|elif|else|for|try|except)\\b.*:\\s*(?:#.*)?$",
+    "decreaseIndentPattern": "^\\s*(?:elif|else|except)\\b.*:\\s*(?:#.*)?$"
   },
   "onEnterRules": [
     {

@@ -106,6 +106,25 @@ for name, score in scores.items():
 `for` loops over lists, strings, dict keys and streams. There is no `while`;
 use `for`, a comprehension or recursion instead.
 
+### Errors
+
+```python
+def load_config(text):
+    try:
+        parse_json(text)
+    except e:                    # e is the error message
+        print("bad config:", e)
+        {}                       # like if, the block that runs is the result
+
+if not config.model:
+    error("config needs a model")   # raise your own errors
+```
+
+An error stops the program unless `try`/`except` catches it. To add context,
+call `error(...)` inside `except`. See
+[examples/errors.al](examples/errors.al) for retries, fallbacks and asking a
+model again when its JSON doesn't parse.
+
 ### Templates
 
 f-strings can loop and branch, which makes them handy for building prompts:
@@ -202,8 +221,8 @@ answer = await job
 ```
 
 `race` returns whichever task finishes first, and `as_completed` hands you
-results as they arrive. If one task fails, the others are cancelled. Wrap a
-task in `try` to keep going despite failures.
+results as they arrive. If one task fails, the others are cancelled. Catch
+errors inside a task with `try`/`except` to keep going despite failures.
 
 ### Files and shell
 

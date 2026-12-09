@@ -143,7 +143,7 @@ var keywords = map[string]bool{
 	"def": true, "lambda": true, "if": true, "elif": true, "else": true,
 	"for": true, "in": true, "return": true, "and": true, "or": true,
 	"not": true, "True": true, "False": true, "None": true, "pass": true, "is": true,
-	"spawn": true,
+	"spawn": true, "try": true, "except": true,
 }
 
 // ---- statements ----
@@ -169,6 +169,8 @@ func (p *parser) stmt() Stmt {
 		return p.ifStmt()
 	case p.isKw("for"):
 		return p.forStmt()
+	case p.isKw("try") && !(p.peekN(1).Kind == OP && p.peekN(1).Text == "("):
+		return p.tryStmt()
 	case t.Kind == NAME && (t.Text == "agent" || t.Text == "swarm" || t.Text == "mcp") &&
 		p.peekN(1).Kind == NAME && p.peekN(2).Kind == OP && p.peekN(2).Text == ":":
 		p.fail("`%s %s:` is gone; write `%s = %s(...)` with keyword arguments", t.Text, p.peekN(1).Text, p.peekN(1).Text, t.Text)
@@ -388,6 +390,21 @@ func (p *parser) forStmt() Stmt {
 	p.expectKw("in")
 	iter := p.expr()
 	return &ForStmt{Pos: t.Pos, Vars: vars, Iter: iter, Body: p.block()}
+}
+
+// tryStmt parses `try: block except [name]: block`.
+func (p *parser) tryStmt() Stmt {
+	t := p.expectKw("try")
+	s := &TryStmt{Pos: t.Pos, Body: p.block()}
+	p.skipNewlinesBefore("except")
+	if !p.acceptKw("except") {
+		p.fail("expected except after the try block")
+	}
+	if !p.isOp(":") {
+		s.Name = p.expectName().Text
+	}
+	s.Handler = p.block()
+	return s
 }
 
 func (p *parser) forVars() []string {
@@ -698,6 +715,9 @@ func (p *parser) atom() Expr {
 			return &Lit{Pos: t.Pos, Value: nil}
 		case "lambda":
 			return p.lambda()
+		}
+		if t.Text == "try" && p.peekN(1).Kind == OP && p.peekN(1).Text == "(" {
+			p.fail("try() is gone; use a try/except block instead")
 		}
 		if keywords[t.Text] {
 			p.fail("unexpected keyword %q", t.Text)

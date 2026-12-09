@@ -116,8 +116,8 @@ func TestAwaitErrorsCancelSiblings(t *testing.T) {
 	}
 	waitFor(t, func() bool { return cancelled.Load() == 3 })
 
-	// try() composes: failures become values
-	v := eval(t, in, `await [spawn try(lambda: work("boom"), "fallback"), spawn work("ok")]`)
+	// try/except composes with spawn: failures become values
+	v := eval(t, in, "def safe(x):\n    try:\n        work(x)\n    except:\n        'fallback'\nawait [spawn safe(\"boom\"), spawn work(\"ok\")]")
 	if Repr(v) != `["fallback", "ok"]` {
 		t.Errorf("got %s", Repr(v))
 	}

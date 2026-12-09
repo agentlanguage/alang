@@ -38,5 +38,13 @@ report = f"""
     """
 print(report)
 
-# errors are values you can recover from
-print(try(lambda: parse_json("not json"), lambda e: f"recovered: {e}"))
+# try/except catches errors; like if, it evaluates to the branch it takes
+def load_config(text):
+    try:
+        parse_json(text)
+    except e:
+        print("bad config:", e)
+        {}
+
+print(load_config('{"retries": 3}').retries)
+print(load_config("not json"))

@@ -73,7 +73,7 @@ These identifiers are reserved keywords:
 
 ```
 def  lambda  if  elif  else  for  in  return  and  or  not
-True  False  None  pass  is  spawn
+True  False  None  pass  is  spawn  try  except
 ```
 
 `await` is a soft keyword. When it is followed by the start of an operand,
@@ -145,7 +145,7 @@ block      = simple_stmt
 statement  = compound_stmt | simple_stmt
 simple_stmt = small_stmt NEWLINE
 small_stmt = assignment | return_stmt | "pass" | expr_stmt
-compound_stmt = def_stmt | decorated | if_stmt | for_stmt
+compound_stmt = def_stmt | decorated | if_stmt | for_stmt | try_stmt
 ```
 
 A block after `:` may be written on the same line, as in `if x: y`.
@@ -186,11 +186,13 @@ parameters, annotations and docstrings.
 ```
 if_stmt  = "if" expr ":" block { "elif" expr ":" block } [ "else" ":" block ]
 for_stmt = "for" target_list "in" expr ":" block
+try_stmt = "try" ":" block "except" [ NAME ] ":" block
 ```
 
-Blank lines may separate `if` from its `elif`/`else` clauses. There is no
-`while`, `break`, `continue`, `class`, `import`, `try`, `with`, `global` or
-`del`. Use recursion, comprehensions, `try()` and `load()` instead.
+Blank lines may separate `if` from its `elif`/`else` clauses, and `try` from
+its `except` clause. There is no
+`while`, `break`, `continue`, `class`, `import`, `finally`, `with`, `global` or
+`del`. Use recursion, comprehensions and `load()` instead.
 
 ### 3.5 Expressions
 
@@ -348,8 +350,8 @@ builtins  ←  globals  ←  function scope  ←  nested function scope ...
   scope where the function was defined (a closure).
 - Comprehensions and template `{for}` loops create a scope for their loop
   variables.
-- `if` and `for` statements do not create a scope. A variable assigned in
-  their body is visible afterwards.
+- `if`, `for` and `try` statements do not create a scope. A variable assigned
+  in their body is visible afterwards, and so is the name bound by `except`.
 - Assignment always binds in the current scope. A function cannot rebind a
   variable of an enclosing scope; assigning creates a local that shadows it.
 - Closures capture the enclosing scope by reference. A function sees later
@@ -364,6 +366,8 @@ Statements produce values:
 - An expression statement's value is the expression's value.
 - `if` evaluates to the value of the branch it takes, or `None` when no branch
   is taken.
+- `try` evaluates to the value of its `try` block, or of its `except` block
+  if the `try` block failed (§14).
 - Assignment, `def`, `for` and `pass` evaluate to `None`.
 - A block's value is the value of its last statement.
 
@@ -939,16 +943,34 @@ Output from `print` is serialized across tasks, so lines are not interleaved.
 ## 14. Errors
 
 Every runtime error is a single kind of error with a message. An error stops
-the program unless it is caught with `try`.
+the program unless a `try` statement catches it.
 
 - `error(*parts)` raises an error whose message is the parts in display form,
   joined with spaces.
 - `assert(cond, msg="")` raises `assertion failed[: msg]` if `cond` is false.
-- `try(f, fallback=None)` calls `f()` with no arguments. If `f()` succeeds,
-  its value is returned. If it fails, `try` returns `fallback`, or
-  `fallback(message)` if `fallback` is a function.
-- Cancellation (Ctrl-C, `:cancel`, a sibling failure, a timeout) and
-  `exit()` are not caught by `try`.
+
+```python
+def load_config(text):
+    try:
+        parse_json(text)
+    except e:
+        print("bad config:", e)
+        {}
+```
+
+- `try` runs its block. If the block finishes, the statement's value is the
+  block's value and the `except` block is skipped.
+- If an error is raised anywhere in the block, including inside functions,
+  agents and tasks it calls, the rest of the block is skipped and the `except`
+  block runs. Its value becomes the statement's value.
+- `except name:` binds the error message (a string, without the position) to
+  `name` in the current scope. A bare `except:` binds nothing.
+- An error raised in the `except` block propagates as usual. To add context
+  and raise again, call `error(...)` there: `error("loading config:", e)`.
+- Cancellation of the running code (Ctrl-C, `:cancel`, or a failed sibling
+  task), `exit()` and `return` are not errors and pass through `try`
+  uncaught. A timeout from `await(x, timeout=...)` is an ordinary error and
+  can be caught.
 
 In script mode, errors are reported on stderr as `error: FILE: line L:C:
 message`, and the process exits with status 1.
@@ -1029,7 +1051,7 @@ not tools.
 
 ### Control
 
-`error`, `assert`, `try` and `exit` (§14).
+`error`, `assert` and `exit` (§14).
 
 ### Agents and concurrency
 

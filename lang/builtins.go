@@ -752,32 +752,6 @@ func (in *Interp) installBuiltins() {
 		}
 		return nil, nil
 	})
-	in.def("try", func(ctx context.Context, args []Value, kw *Dict) (Value, error) {
-		// try(f, fallback): calls f(); on error returns fallback, or
-		// fallback(message) when fallback is a function.
-		if err := nargs("try", args, 1, 2); err != nil {
-			return nil, err
-		}
-		f, ok := args[0].(Callable)
-		if !ok {
-			return nil, fmt.Errorf("try() expects a function")
-		}
-		v, err := f.Call(ctx, nil, nil)
-		if err == nil {
-			return v, nil
-		}
-		var exit *ExitError
-		if ctx.Err() != nil || errors.As(err, &exit) {
-			return nil, err
-		}
-		if len(args) == 1 {
-			return nil, nil
-		}
-		if h, ok := args[1].(Callable); ok {
-			return h.Call(ctx, []Value{Message(err)}, nil)
-		}
-		return args[1], nil
-	})
 	in.def("exit", func(_ context.Context, args []Value, kw *Dict) (Value, error) {
 		// exit(code=0): leaves the REPL, or ends a script with that status
 		if err := nargs("exit", args, 0, 1); err != nil {

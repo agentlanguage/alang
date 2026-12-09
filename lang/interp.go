@@ -134,6 +134,14 @@ type returnSignal struct {
 
 func (r *returnSignal) Error() string { return "return" }
 
+// catchable reports whether `except` may handle err. Cancellation, exit()
+// and return are not errors in the program's sense, so they pass through.
+func catchable(ctx context.Context, err error) bool {
+	var exit *ExitError
+	var ret *returnSignal
+	return ctx.Err() == nil && !errors.As(err, &exit) && !errors.As(err, &ret)
+}
+
 func (in *Interp) execBlock(ctx context.Context, env *Env, stmts []Stmt) (Value, error) {
 	var last Value
 	for _, s := range stmts {
@@ -205,6 +213,15 @@ func (in *Interp) exec(ctx context.Context, env *Env, s Stmt) (Value, error) {
 			return nil, err
 		}
 		return nil, nil
+	case *TryStmt:
+		v, err := in.execBlock(ctx, env, s.Body)
+		if err == nil || !catchable(ctx, err) {
+			return v, err
+		}
+		if s.Name != "" {
+			env.Set(s.Name, Message(err))
+		}
+		return in.execBlock(ctx, env, s.Handler)
 	case *Def:
 		var v Value
 		fn, err := in.makeFunction(ctx, env, s.Name, s.Params, s.Body, nil, s.Doc)

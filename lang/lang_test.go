@@ -57,8 +57,6 @@ func TestExpressions(t *testing.T) {
 		{"{'a': 1}.a, {'a': 1}.get('b', 2), keys({'x': 0})", `[1, 2, ["x"]]`},
 		{"json({'b': [1, 2.5, None, True], 'a': 'x'})", `'{"b":[1,2.5,null,true],"a":"x"}'`},
 		{`parse_json('{"z": 1, "a": [1.5]}')`, `{"z": 1, "a": [1.5]}`},
-		{"try(lambda: error('boom'), lambda e: 'caught ' + e)", `"caught boom"`},
-		{"try(lambda: 1 / 0, 'fallback')", `"fallback"`},
 		{"partial(lambda a, b: a - b, 10)(3)", "7"},
 		{"max([3, 9, 2]), min(4, 1, 7), abs(-2), round(2.5)", "[9, 1, 2, 2]"},
 		{"len('héllo'), str(1.0), int('42'), float('1.5'), bool([])", `[5, "1.0", 42, 1.5, False]`},
@@ -519,14 +517,59 @@ func TestExamplesParse(t *testing.T) {
 	}
 }
 
+func TestTryExcept(t *testing.T) {
+	tests := []struct{ src, want string }{
+		{"try:\n    1 + 1\nexcept:\n    0", "2"},
+		{"try:\n    error('boom', 42)\nexcept e:\n    'caught ' + e", `"caught boom 42"`},
+		{"try: 1 / 0\nexcept: 'fallback'", `"fallback"`},
+		{"try:\n    parse_json('{')\n\nexcept:\n    {}", "{}"},
+		{"try:\n    error('x')\nexcept e:\n    pass\ne", `"x"`},
+		// return is not an error
+		{"def f():\n    try:\n        return 1\n    except:\n        2\n    3\nf()", "1"},
+		// errors raised in a handler reach the outer try
+		{"try:\n    try:\n        error('a')\n    except e:\n        error('wrapped', e)\nexcept e:\n    e", `"wrapped a"`},
+		// errors inside called functions are caught too
+		{"def f(n):\n    n / 0\ntry:\n    f(1)\nexcept e:\n    'zero' in e", "True"},
+	}
+	for _, tt := range tests {
+		v, err := New(nil).Eval(context.Background(), tt.src)
+		if err != nil {
+			t.Errorf("%q: %v", tt.src, err)
+			continue
+		}
+		if got := Repr(v); got != tt.want {
+			t.Errorf("%q = %s, want %s", tt.src, got, tt.want)
+		}
+	}
+
+	for src, want := range map[string]string{
+		"try:\n    error('a')\nexcept:\n    error('b')": "b",
+		"try:\n    1\n":                   "expected except",
+		"try:\n    1\nexcept 'e':\n    2": "expected name",
+		"try(lambda: 1, 2)":               "try() is gone",
+	} {
+		_, err := New(nil).Eval(context.Background(), src)
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: err = %v, want %q", src, err, want)
+		}
+	}
+
+	// cancellation is not caught
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := New(nil).Eval(ctx, "try:\n    1\nexcept:\n    2"); !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled: err = %v", err)
+	}
+}
+
 func TestExit(t *testing.T) {
 	in := New(nil)
 	for src, code := range map[string]int{
-		`exit()`:                     0,
-		`exit(3)`:                    3,
-		`exit(code=2)`:               2,
-		`try(lambda: exit(4), "no")`: 4,
-		"def f():\n    exit(5)\nf()": 5,
+		`exit()`:                               0,
+		`exit(3)`:                              3,
+		`exit(code=2)`:                         2,
+		"try:\n    exit(4)\nexcept:\n    'no'": 4,
+		"def f():\n    exit(5)\nf()":           5,
 	} {
 		_, err := in.Eval(context.Background(), src)
 		var exit *ExitError

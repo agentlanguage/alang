@@ -11,12 +11,12 @@ const store = {
 
 // ---------------------------------------------------------------- syntax
 
-const KEYWORDS = new Set("def lambda if elif else for in return and or not is pass spawn await".split(" "));
+const KEYWORDS = new Set("def lambda if elif else for in return and or not is pass try except spawn await".split(" "));
 const CONSTANTS = new Set(["True", "False", "None"]);
 const BUILTINS = new Set(
   ("print repr str int float bool type len list dict range map pmap race as_completed filter reduce sum min max " +
     "sorted reversed enumerate zip any all flatten join split keys values items get abs round partial json parse_json " +
-    "read write env now sleep input error assert try exit load tool agent swarm pipeline parallel distribute mcp fs llm bash")
+    "read write env now sleep input error assert exit load tool agent swarm pipeline parallel distribute mcp fs llm bash")
     .split(" "),
 );
 const TAGS = /^(\s*)(for|if|elif|else|end)\b/;

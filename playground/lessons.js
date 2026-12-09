@@ -169,19 +169,31 @@ print(report)
 \`error(...)\` raises an error, which stops the program unless it is
 caught.
 
-\`try(f, fallback)\` calls \`f()\`. If it fails, you get the fallback
-instead. If the fallback is a function, it receives the error message.
+\`try\`/\`except\` catches errors. If the \`try\` block fails, the \`except\`
+block runs instead, and \`except e:\` names the error message. Like \`if\`, a
+\`try\` evaluates to the block that ran, so it can be a function's result.
 
-Remove the \`try\` around the last line to see an error stop the program.`,
+Delete the \`try:\` and \`except\` lines at the bottom, and unindent
+\`parse_json\`, to see an error stop the program.`,
     code: `def safe_divide(a, b):
     if b == 0:
         error("cannot divide", a, "by zero")
     a / b
 
-print(try(lambda: safe_divide(10, 2)))
-print(try(lambda: safe_divide(1, 0), lambda e: f"caught: {e}"))
+def divide_or_zero(a, b):
+    try:
+        safe_divide(a, b)
+    except e:
+        print("caught:", e)
+        0
 
-try(lambda: parse_json("{not json"), "fallback value")
+print(divide_or_zero(10, 2))
+print(divide_or_zero(1, 0))
+
+try:
+    parse_json("{not json")
+except:
+    "fallback value"
 `,
   },
   {
