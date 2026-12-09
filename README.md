@@ -10,8 +10,10 @@ pipes and recursion instead. Side effects are not restricted, though: `print`,
 file and shell tools, and agent calls can happen anywhere, and a name can be
 rebound to a new value.
 
-> **Note:** alang is a minimal language for learning the basics of agentic
-> applications: agents, tools, prompts, and how agents work together.
+> **Note:** alang started as a tool for teaching new programmers the basics
+> of agentic applications: agents, tools, prompts, and how agents work
+> together. Along the way, a second goal emerged: improving the security of
+> agentic systems with a minimal runtime that is easy to audit and trace.
 
 ```python
 @tool
