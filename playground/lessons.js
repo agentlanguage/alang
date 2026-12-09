@@ -429,7 +429,7 @@ print("first back:", fastest)
   },
   {
     chapter: "Next steps",
-    title: "Beyond the playground",
+    title: "Beyond",
     text: `
 You've seen the whole language. The command-line version can also:
 
