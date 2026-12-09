@@ -276,25 +276,51 @@ model again when its JSON doesn't parse.
 
 ### Templates
 
-f-strings can loop and branch, which makes them handy for building prompts:
+f-strings can branch and loop, which makes them a natural way to build an
+agent's context from data:
 
 ```python
-prompt = f"""
-    Review these files for {focus}:
-    {for f in files}
-    ## {f.path}
-    {read(f.path)}
+def support_instructions(customer):
+    f"""
+    You are a support agent for Acme. Be brief and friendly.
+
+    Customer: {customer.name}, {customer.plan} plan
+    {if customer.plan == "enterprise"}
+    They have a 4-hour SLA: offer a call if the issue isn't solved quickly.
     {end}
-    {if strict}
-    Flag every issue.
+
+    {if customer.orders}
+    Recent orders:
+    {for o in customer.orders}
+    - #{o.id}: {o.item} ({o.status})
+    {end}
     {else}
-    Only flag real bugs.
+    They haven't ordered anything yet.
     {end}
     """
+
+support = agent(instructions=support_instructions(ada))
+support("Where's my monitor?")
+```
+
+For an enterprise customer with two orders, the instructions come out as:
+
+```
+You are a support agent for Acme. Be brief and friendly.
+
+Customer: Ada, enterprise plan
+They have a 4-hour SLA: offer a call if the issue isn't solved quickly.
+
+Recent orders:
+- #1042: keyboard (shipped)
+- #1043: monitor (delayed)
 ```
 
 Triple-quoted strings drop their common indentation, and lines that hold
-only a `{for}`, `{if}` or `{end}` tag disappear from the output.
+only a `{for}`, `{if}`, `{else}` or `{end}` tag disappear from the output.
+`instructions` can also be a function, which is called before every run, so
+the context stays current:
+`agent(instructions=lambda: support_instructions(lookup(customer_id)))`.
 
 ### Tools
 
