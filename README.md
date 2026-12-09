@@ -1,7 +1,9 @@
 # <img src="playground/logo.svg" alt="" width="40" align="top"> alang
 
-A small language for building with AI agents. It looks like Python, but it is
-functional: values never change, every block produces a value, and data flows
+A small language for coding agents, so that they can compose agentic
+execution. A coding agent writes the agents, their tools and how they work
+together as a short program that is easy to read, check and run. It looks
+like Python, but it is functional. Values never change, and data flows
 through pipes. Agents, tools, prompt templates and MCP servers are built in.
 
 alang is functional but not pure. Functions are values (lambdas, closures,
@@ -59,6 +61,41 @@ Agents use Claude Opus 5 by default. Set `model` on an agent, or the
 `claude-opus-5`, `gemini-4-hydrogen` and `gemini-4-neon`; asking for any other
 model is an error. The `gemini-` models run on Gemini, so one program can mix
 providers.
+
+## Tools
+
+A tool is a function an agent can call. Mark it with `@tool`: the type
+hints and docstring become the schema the model sees, so it knows what the
+tool does and how to call it. The agent decides when to call its tools,
+runs them as often as it needs, and then answers:
+
+```python
+ORDERS = {
+    "A-1001": {"item": "desk lamp", "status": "shipped", "eta": "Dec 12"},
+    "A-1002": {"item": "office chair", "status": "processing", "eta": None},
+}
+
+@tool
+def lookup_order(order_id: str) -> dict:
+    """Looks up an order by its ID.
+
+    Args:
+        order_id: the order ID, such as A-1001
+    """
+    return get(ORDERS, order_id, {"error": f"no order {order_id}"})
+
+support = agent(
+    instructions="You answer questions about orders. Look them up; never guess.",
+    tools=[lookup_order],
+)
+
+support("Where is my order A-1001, and when will A-1002 arrive?")
+```
+
+Here the agent calls `lookup_order` twice, once per order, and writes one
+answer from the results. Tools can also come from `fs(".")` (files),
+`bash` (shell commands) and `mcp(...)` (MCP servers), and an agent can be a
+tool of another agent.
 
 ## Composing agents
 
@@ -518,6 +555,13 @@ it, such as Antigravity. See [editors/vscode](editors/vscode/README.md).
   `input()` with no terminal could suspend until someone answers. Spawned
   tasks need log keys that don't depend on timing, and a resume should notice
   when the code has changed since the log was written.
+* **Human in the loop.** Let an agent pause for a person: an `ask_human`
+  tool it can call when it needs a clarification or a decision, and an
+  `approve=` setting on tools (for example `bash` or `fs(write=True)`) so
+  that each call waits for a person to allow, edit or reject it. Answers
+  would come from the terminal in the CLI and from a prompt in the
+  playground, and with suspend and resume a run could wait hours for a
+  reply without staying open.
 
 ## What you can and can't build today
 
