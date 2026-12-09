@@ -591,13 +591,13 @@ You can't build yet:
 * Guaranteed structured output. You can ask for JSON and parse it, but the
   model is not forced to follow a schema.
 
-## License
-
-Apache 2.0. See [LICENSE](LICENSE).
-
 ## History
 
 alang started as a tool for teaching new programmers the basics of agentic
 applications, such as agents, tools, prompts, and how agents work together.
 Along the way, a second goal emerged, which was improving the security of
 agentic systems with a minimal runtime that is easy to audit and trace.
+
+## License
+
+Apache 2.0. See [LICENSE](LICENSE).
