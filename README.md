@@ -38,15 +38,7 @@ editor("Rewrite the text in under 20 words.", text=draft)
 The [playground](https://agentlanguage.github.io/alang/) runs alang in your
 browser, with lessons that walk through the language and a trace that shows
 what each agent does. It works offline with a demo model, or with your own
-API key. Open it at https://agentlanguage.github.io/alang/, or run it
-locally:
-
-```sh
-make playground-serve            # then open http://localhost:8080
-```
-
-Run locally, it picks up `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` from your
-environment.
+API key.
 
 ## Install and run
 
