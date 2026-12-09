@@ -1,4 +1,4 @@
-# <img src="playground/logo.svg" alt="" width="48" align="middle"> alang
+# <img src="playground/logo.svg" alt="" width="40" align="top"> alang
 
 A small language for building with AI agents. It looks like Python, but it is
 functional: values never change, every block produces a value, and data flows
