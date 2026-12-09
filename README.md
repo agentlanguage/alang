@@ -359,6 +359,20 @@ answer = await job
 results as they arrive. If one task fails, the others are cancelled. Catch
 errors inside a task with `try`/`except` to keep going despite failures.
 
+`as_completed` returns a stream. A `for` loop takes each result as soon as
+it is ready, instead of waiting for the slowest. With a dict of tasks, it
+yields `[key, result]` pairs:
+
+```python
+topics = ["tides", "rainbows", "auroras"]
+jobs = {t: spawn explainer(f"Explain {t} in one sentence.") for t in topics}
+
+for topic, answer in as_completed(jobs):
+    print(f"{topic}: {answer}")      # fastest first
+```
+
+A stream can be read only once. `list(stream)` waits for all of it.
+
 ### Files and shell
 
 ```python
@@ -433,7 +447,6 @@ SPEC §5.4.
 | `sum(xs[, start])` | Sum of numbers |
 | `min(...)`, `max(...)` | Smallest or largest, with optional `key=` |
 | `sorted(xs, key=None, reverse=False)` | A sorted list |
-| `reversed(xs)` | A reversed list or string |
 | `enumerate(xs, start=0)` | `[i, x]` pairs |
 | `zip(*xss)` | Lists of corresponding elements |
 | `any(xs)`, `all(xs)` | Whether any or all elements are true |

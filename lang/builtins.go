@@ -422,25 +422,6 @@ func (in *Interp) installBuiltins() {
 		}
 		return NewList(out...), nil
 	})
-	in.def("reversed", func(_ context.Context, args []Value, kw *Dict) (Value, error) {
-		if err := nargs("reversed", args, 1, 1); err != nil {
-			return nil, err
-		}
-		if s, ok := args[0].(string); ok {
-			rs := []rune(s)
-			for i, j := 0, len(rs)-1; i < j; i, j = i+1, j-1 {
-				rs[i], rs[j] = rs[j], rs[i]
-			}
-			return string(rs), nil
-		}
-		items, err := iterate(args[0])
-		if err != nil {
-			return nil, err
-		}
-		out := append([]Value(nil), items...)
-		reverse(out)
-		return NewList(out...), nil
-	})
 	in.def("enumerate", func(_ context.Context, args []Value, kw *Dict) (Value, error) {
 		if err := nargs("enumerate", args, 1, 1); err != nil {
 			return nil, err

@@ -1042,7 +1042,6 @@ character), dict (by key) or stream.
 | `sum(xs[, start])` | the sum of numbers |
 | `min(...)`, `max(...)` | of several arguments or one iterable; `key=` |
 | `sorted(xs, key=None, reverse=False)` | a stable sorted list |
-| `reversed(xs)` | a reversed list (or string, for a string) |
 | `enumerate(xs, start=0)` | `[[i, x], ...]` |
 | `zip(*xss)` | lists of corresponding elements, stopping at the shortest |
 | `any(xs)`, `all(xs)` | truthiness tests |

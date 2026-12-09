@@ -457,6 +457,32 @@ print("first back:", fastest)
 `,
   },
   {
+    chapter: "Teams",
+    title: "Streams",
+    text: `
+\`as_completed(tasks)\` returns a **stream**: results in the order they
+finish, not the order you started them. A \`for\` loop takes each one as
+soon as it is ready, so you can show progress without waiting for the
+slowest task.
+
+Give it a dict of tasks to get \`[key, result]\` pairs, so you know which
+result is which. Run it a few times: the order changes.
+
+A stream can be read only once. \`list(stream)\` waits for all of it.`,
+    code: `explainer = agent(instructions="Explain the topic in one sentence.")
+
+topics = ["tides", "rainbows", "auroras", "volcanoes"]
+jobs = {t: spawn explainer(t) for t in topics}
+
+for topic, answer in as_completed(jobs):
+    print(f"{topic}: {answer}")
+
+# a list of tasks yields just the results
+quick = as_completed([spawn explainer("sprinters"), spawn explainer("snails")])
+print(len(list(quick)), "more answers")
+`,
+  },
+  {
     chapter: "Next steps",
     title: "Beyond",
     text: `
