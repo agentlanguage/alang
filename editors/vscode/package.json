@@ -1,0 +1,55 @@
+{
+  "name": "alang",
+  "displayName": "alang",
+  "description": "Syntax highlighting for alang, a small Python-like functional language for AI agents (.al files).",
+  "version": "0.1.0",
+  "publisher": "agentlanguage",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/agentlanguage/alang.git",
+    "directory": "editors/vscode"
+  },
+  "homepage": "https://github.com/agentlanguage/alang",
+  "bugs": {
+    "url": "https://github.com/agentlanguage/alang/issues"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "alang",
+    "agents",
+    "llm",
+    "syntax"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "alang",
+        "aliases": [
+          "alang",
+          "Alang",
+          "al"
+        ],
+        "extensions": [
+          ".al"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "alang",
+        "scopeName": "source.alang",
+        "path": "./syntaxes/alang.tmLanguage.json",
+        "embeddedLanguages": {
+          "source.alang.embedded": "alang"
+        }
+      }
+    ]
+  }
+}

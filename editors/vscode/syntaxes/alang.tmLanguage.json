@@ -1,0 +1,725 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "alang",
+  "scopeName": "source.alang",
+  "fileTypes": [
+    "al"
+  ],
+  "patterns": [
+    {
+      "include": "#statement"
+    }
+  ],
+  "repository": {
+    "statement": {
+      "patterns": [
+        {
+          "include": "#block-declaration"
+        },
+        {
+          "include": "#function-declaration"
+        },
+        {
+          "include": "#decorator"
+        },
+        {
+          "include": "#docstring"
+        },
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "expression": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "include": "#constants"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "include": "#builtin"
+        },
+        {
+          "include": "#function-call"
+        },
+        {
+          "include": "#operators"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ]
+    },
+    "comment": {
+      "name": "comment.line.number-sign.alang",
+      "match": "(#).*$",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.comment.alang"
+        }
+      }
+    },
+    "block-declaration": {
+      "name": "meta.block.declaration.alang",
+      "begin": "^([ \\t]*)(agent|swarm|mcp)[ \\t]+([A-Za-z_][A-Za-z0-9_]*)[ \\t]*(:)",
+      "beginCaptures": {
+        "2": {
+          "name": "storage.type.$2.alang"
+        },
+        "3": {
+          "name": "entity.name.type.$2.alang"
+        },
+        "4": {
+          "name": "punctuation.section.block.begin.alang"
+        }
+      },
+      "end": "^(?=[ \\t]*[^ \\t\\r\\n#])(?!\\1[ \\t]+[^ \\t\\r\\n])",
+      "patterns": [
+        {
+          "include": "#block-field"
+        },
+        {
+          "include": "#statement"
+        }
+      ]
+    },
+    "block-field": {
+      "match": "^[ \\t]+(system|tools|model|max_turns|max_tokens|effort|agents|mode|combine|lead|rounds|command|args|url|headers|env|description|name|members|schema)[ \\t]*(=)(?!=)",
+      "captures": {
+        "1": {
+          "name": "variable.other.property.alang"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.alang"
+        }
+      }
+    },
+    "function-declaration": {
+      "match": "\\b(def)[ \\t]+([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": {
+          "name": "storage.type.function.alang"
+        },
+        "2": {
+          "name": "entity.name.function.alang"
+        }
+      }
+    },
+    "decorator": {
+      "name": "meta.function.decorator.alang",
+      "match": "^[ \\t]*(@)([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*)",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.decorator.alang entity.name.function.decorator.alang"
+        },
+        "2": {
+          "name": "entity.name.function.decorator.alang"
+        }
+      }
+    },
+    "docstring": {
+      "patterns": [
+        {
+          "name": "string.quoted.docstring.multi.alang comment.block.documentation.alang",
+          "begin": "^[ \\t]*\\K([rR]?)(\"\"\")",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.alang"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.alang"
+            }
+          },
+          "end": "\"\"\"",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.alang"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#string-escape"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.docstring.multi.alang comment.block.documentation.alang",
+          "begin": "^[ \\t]*\\K([rR]?)(''')",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.alang"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.alang"
+            }
+          },
+          "end": "'''",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.alang"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#string-escape"
+            }
+          ]
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.concurrency.alang",
+          "match": "(?<!\\.)\\b(spawn|await)\\b"
+        },
+        {
+          "name": "keyword.control.flow.alang",
+          "match": "(?<!\\.)\\b(if|elif|else|for|in|return|pass)\\b"
+        },
+        {
+          "name": "keyword.operator.logical.alang",
+          "match": "(?<!\\.)\\b(and|or|not|is)\\b"
+        },
+        {
+          "name": "storage.type.function.lambda.alang",
+          "match": "(?<!\\.)\\b(lambda)\\b"
+        },
+        {
+          "name": "storage.type.function.alang",
+          "match": "(?<!\\.)\\b(def)\\b"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.alang",
+          "match": "\\b(True|False|None)\\b"
+        },
+        {
+          "name": "constant.language.ellipsis.alang",
+          "match": "\\.\\.\\."
+        }
+      ]
+    },
+    "number": {
+      "patterns": [
+        {
+          "name": "constant.numeric.float.alang",
+          "match": "(?<![\\w.])(?:\\d[\\d_]*\\.\\d[\\d_]*(?:[eE][+-]?\\d+)?|\\.\\d[\\d_]*(?:[eE][+-]?\\d+)?|\\d[\\d_]*[eE][+-]?\\d+)\\b"
+        },
+        {
+          "name": "constant.numeric.integer.decimal.alang",
+          "match": "(?<![\\w.])\\d[\\d_]*\\b"
+        }
+      ]
+    },
+    "builtin": {
+      "name": "support.function.builtin.alang",
+      "match": "(?<!\\.)\\b(print|repr|str|int|float|bool|list|dict|type|len|range|map|pmap|filter|reduce|sum|min|max|sorted|reversed|enumerate|zip|any|all|flatten|join|split|partial|keys|values|items|get|abs|round|json|parse_json|read|write|env|now|sleep|input|load|try|error|assert|agent|tool|swarm|pipeline|parallel|supervisor|roundrobin|mcp|llm|race|as_completed)\\b(?![ \\t]*=[^=])"
+    },
+    "function-call": {
+      "match": "\\b([A-Za-z_][A-Za-z0-9_]*)(?=[ \\t]*\\()",
+      "captures": {
+        "1": {
+          "name": "entity.name.function.call.alang"
+        }
+      }
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.pipe.alang",
+          "match": "\\|>"
+        },
+        {
+          "name": "keyword.operator.arrow.alang punctuation.separator.annotation.result.alang",
+          "match": "->"
+        },
+        {
+          "name": "keyword.operator.unpacking.alang",
+          "match": "(?<=[(\\[{,])[ \\t]*\\K\\*\\*?(?=[A-Za-z_(\\[{])"
+        },
+        {
+          "name": "keyword.operator.comparison.alang",
+          "match": "==|!=|<=|>=|<|>"
+        },
+        {
+          "name": "keyword.operator.arithmetic.alang",
+          "match": "\\*\\*|//|[+\\-*/%]"
+        },
+        {
+          "name": "keyword.operator.merge.alang",
+          "match": "\\|"
+        },
+        {
+          "name": "keyword.operator.assignment.alang",
+          "match": "="
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.separator.element.alang",
+          "match": ","
+        },
+        {
+          "name": "punctuation.separator.colon.alang",
+          "match": ":"
+        },
+        {
+          "name": "punctuation.accessor.dot.alang",
+          "match": "\\."
+        },
+        {
+          "name": "punctuation.parenthesis.alang",
+          "match": "[()]"
+        },
+        {
+          "name": "punctuation.definition.list.alang",
+          "match": "[\\[\\]]"
+        },
+        {
+          "name": "punctuation.definition.dict.alang",
+          "match": "[{}]"
+        },
+        {
+          "name": "punctuation.definition.decorator.alang",
+          "match": "@"
+        }
+      ]
+    },
+    "string": {
+      "patterns": [
+        {
+          "name": "meta.fstring.alang string.quoted.triple.interpolated.alang",
+          "begin": "([fF])(\"\"\")",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.alang"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.alang"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#fstring-escaped-brace"
+            },
+            {
+              "include": "#string-escape"
+            },
+            {
+              "include": "#fstring-control"
+            },
+            {
+              "include": "#fstring-interpolation"
+            }
+          ],
+          "end": "\"\"\"",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.alang"
+            }
+          }
+        },
+        {
+          "name": "meta.fstring.alang string.quoted.triple.interpolated.alang",
+          "begin": "([fF])(''')",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.alang"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.alang"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#fstring-escaped-brace"
+            },
+            {
+              "include": "#string-escape"
+            },
+            {
+              "include": "#fstring-control"
+            },
+            {
+              "include": "#fstring-interpolation"
+            }
+          ],
+          "end": "'''",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.alang"
+            }
+          }
+        },
+        {
+          "name": "meta.fstring.alang string.quoted.double.interpolated.alang",
+          "begin": "([fF])(\")",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.alang"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.alang"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#fstring-escaped-brace"
+            },
+            {
+              "include": "#string-escape"
+            },
+            {
+              "include": "#fstring-control"
+            },
+            {
+              "include": "#fstring-interpolation"
+            }
+          ],
+          "end": "(\")|((?<!\\\\)$)",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.string.end.alang"
+            },
+            "2": {
+              "name": "invalid.illegal.unterminated-string.alang"
+            }
+          }
+        },
+        {
+          "name": "meta.fstring.alang string.quoted.single.interpolated.alang",
+          "begin": "([fF])(')",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.alang"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.alang"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#fstring-escaped-brace"
+            },
+            {
+              "include": "#string-escape"
+            },
+            {
+              "include": "#fstring-control"
+            },
+            {
+              "include": "#fstring-interpolation"
+            }
+          ],
+          "end": "(')|((?<!\\\\)$)",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.string.end.alang"
+            },
+            "2": {
+              "name": "invalid.illegal.unterminated-string.alang"
+            }
+          }
+        },
+        {
+          "name": "string.quoted.triple.raw.alang",
+          "begin": "([rR])(\"\"\")",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.alang"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.alang"
+            }
+          },
+          "patterns": [],
+          "end": "\"\"\"",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.alang"
+            }
+          }
+        },
+        {
+          "name": "string.quoted.triple.raw.alang",
+          "begin": "([rR])(''')",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.alang"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.alang"
+            }
+          },
+          "patterns": [],
+          "end": "'''",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.alang"
+            }
+          }
+        },
+        {
+          "name": "string.quoted.double.raw.alang",
+          "begin": "([rR])(\")",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.alang"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.alang"
+            }
+          },
+          "patterns": [],
+          "end": "(\")|((?<!\\\\)$)",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.string.end.alang"
+            },
+            "2": {
+              "name": "invalid.illegal.unterminated-string.alang"
+            }
+          }
+        },
+        {
+          "name": "string.quoted.single.raw.alang",
+          "begin": "([rR])(')",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.alang"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.alang"
+            }
+          },
+          "patterns": [],
+          "end": "(')|((?<!\\\\)$)",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.string.end.alang"
+            },
+            "2": {
+              "name": "invalid.illegal.unterminated-string.alang"
+            }
+          }
+        },
+        {
+          "name": "string.quoted.triple.alang",
+          "begin": "()(\"\"\")",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.alang"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.alang"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#string-escape"
+            }
+          ],
+          "end": "\"\"\"",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.alang"
+            }
+          }
+        },
+        {
+          "name": "string.quoted.triple.alang",
+          "begin": "()(''')",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.alang"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.alang"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#string-escape"
+            }
+          ],
+          "end": "'''",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.alang"
+            }
+          }
+        },
+        {
+          "name": "string.quoted.double.alang",
+          "begin": "()(\")",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.alang"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.alang"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#string-escape"
+            }
+          ],
+          "end": "(\")|((?<!\\\\)$)",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.string.end.alang"
+            },
+            "2": {
+              "name": "invalid.illegal.unterminated-string.alang"
+            }
+          }
+        },
+        {
+          "name": "string.quoted.single.alang",
+          "begin": "()(')",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.string.alang"
+            },
+            "2": {
+              "name": "punctuation.definition.string.begin.alang"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#string-escape"
+            }
+          ],
+          "end": "(')|((?<!\\\\)$)",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.string.end.alang"
+            },
+            "2": {
+              "name": "invalid.illegal.unterminated-string.alang"
+            }
+          }
+        }
+      ]
+    },
+    "string-escape": {
+      "name": "constant.character.escape.alang",
+      "match": "\\\\(?:[ntr0\\\\\\\"'{}]|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2}|\\n|.)"
+    },
+    "fstring-escaped-brace": {
+      "name": "constant.character.escape.brace.alang",
+      "match": "\\{\\{|\\}\\}"
+    },
+    "fstring-control": {
+      "patterns": [
+        {
+          "name": "meta.template.tag.alang",
+          "match": "(\\{)[ \\t]*(else|end)[ \\t]*(\\})",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.template-expression.begin.alang"
+            },
+            "2": {
+              "name": "keyword.control.template.alang"
+            },
+            "3": {
+              "name": "punctuation.definition.template-expression.end.alang"
+            }
+          }
+        },
+        {
+          "name": "meta.template.tag.alang",
+          "begin": "(\\{)[ \\t]*(for|if|elif)\\b",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.template-expression.begin.alang"
+            },
+            "2": {
+              "name": "keyword.control.template.alang"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.template-expression.end.alang"
+            }
+          },
+          "contentName": "source.alang.embedded",
+          "patterns": [
+            {
+              "include": "#interpolation-inner"
+            }
+          ]
+        }
+      ]
+    },
+    "fstring-interpolation": {
+      "name": "meta.interpolation.alang",
+      "begin": "\\{",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.template-expression.begin.alang"
+        }
+      },
+      "end": "(!r)?[ \\t]*(\\})",
+      "endCaptures": {
+        "1": {
+          "name": "storage.type.format.conversion.alang"
+        },
+        "2": {
+          "name": "punctuation.definition.template-expression.end.alang"
+        }
+      },
+      "contentName": "source.alang.embedded",
+      "patterns": [
+        {
+          "include": "#interpolation-inner"
+        }
+      ]
+    },
+    "interpolation-inner": {
+      "patterns": [
+        {
+          "begin": "\\{",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.dict.alang"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.dict.alang"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#interpolation-inner"
+            }
+          ]
+        },
+        {
+          "include": "#expression"
+        }
+      ]
+    }
+  }
+}

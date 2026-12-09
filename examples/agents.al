@@ -1,0 +1,47 @@
+# Agents with tools. Needs ANTHROPIC_API_KEY.
+
+@tool
+def word_count(text: str) -> int:
+    """Counts the words in a text.
+
+    Args:
+        text: the text to count
+    """
+    len(text.split())
+
+@tool
+def today() -> str:
+    "Returns today's date."
+    now("2006-01-02")
+
+# a system prompt can be a function; it's re-rendered on every run
+def editor_system(prompt):
+    f"""
+    You are a meticulous editor. Today is {now("Monday, January 2")}.
+    {if len(prompt) > 2000}
+    The text is long: focus on structure before style.
+    {end}
+    Use word_count to check length limits.
+    """
+
+agent editor:
+    """Tightens prose to a word limit."""
+    system = editor_system
+    tools = [word_count, today]
+    effort = "medium"
+
+draft = """
+    Agents are programs that use a language model in a loop, deciding which
+    tools to call based on what they observe, until the task is complete.
+    """
+
+# keyword arguments become tagged context sections in the prompt
+print(editor("Rewrite this in under 20 words.", text=draft, audience="engineers"))
+
+# .chat keeps history across calls; plain calls are stateless
+editor.chat("Remember: my name is Ada.")
+print(editor.chat("What's my name?"))
+
+# .with returns a modified copy
+terse = editor.with(name="terse", system="Answer in five words or fewer.")
+print(terse("What is an agent?"))

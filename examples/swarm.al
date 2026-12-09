@@ -1,0 +1,48 @@
+# Agent swarms. Needs ANTHROPIC_API_KEY.
+
+agent optimist:
+    system = "You argue for the idea. Two sentences."
+    model = "claude-sonnet-5"
+
+agent skeptic:
+    system = "You argue against the idea. Two sentences."
+    model = "claude-sonnet-5"
+
+agent judge:
+    system = "You weigh the arguments and give a one-paragraph verdict."
+
+# parallel: every member gets the same input; combine merges the results
+swarm debate:
+    agents = [optimist, skeptic]
+    mode = "parallel"
+    combine = judge
+
+print(debate("Should we rewrite our backend in Rust?"))
+
+# pipeline: each member's output is the next member's input
+agent outliner:
+    system = "Turn the topic into a five-point outline."
+agent writer:
+    system = "Expand the outline into a short blog post."
+
+blog = pipeline(outliner, writer)
+print(blog("Why functional languages suit agent orchestration"))
+
+# supervisor: the lead delegates to the workers, which it sees as tools
+agent researcher:
+    """Finds facts about a topic."""
+    system = "You list key facts, briefly."
+agent lead:
+    system = "You plan the work, delegate to your team, and write the final answer."
+
+team = supervisor(lead, researcher, writer)
+print(team("Write a 100-word explainer on the Model Context Protocol."))
+
+# fan out with spawn, fan in with await
+topics = ["tides", "rainbows", "auroras"]
+texts = await [spawn writer(f"Explain {t} to a ten-year-old in two sentences.") for t in topics]
+for t, text in zip(topics, texts):
+    print(f"## {t}\n{text}\n")
+
+# or hedge across providers: keep whichever model answers first (needs GEMINI_API_KEY too)
+print(race(spawn optimist("Is tea better than coffee?"), spawn optimist.with(model="gemini-pro-latest")("Is tea better than coffee?")))
