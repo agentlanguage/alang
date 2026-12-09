@@ -768,15 +768,24 @@ func (in *Interp) installBuiltins() {
 	// ---- agentic builtins ----
 
 	in.def("tool", func(_ context.Context, args []Value, kw *Dict) (Value, error) {
-		// @tool, @tool("description"), or tool(fn, name=..., description=...)
+		// @tool, @tool("description"), @tool(effect="edit"), or
+		// tool(fn, name=..., description=..., effect=...)
 		name, _ := kwArg(kw, "name", "").(string)
 		desc, _ := kwArg(kw, "description", "").(string)
+		effect, _ := kwArg(kw, "effect", "").(string)
+		switch effect {
+		case "", EffectRead, EffectEdit, EffectExec, EffectExternal:
+		default:
+			return nil, fmt.Errorf("tool(): effect must be %q, %q, %q or %q, got %q", EffectRead, EffectEdit, EffectExec, EffectExternal, effect)
+		}
 		mk := func(v Value) (Value, error) {
 			fn, ok := v.(*Function)
 			if !ok {
 				return nil, fmt.Errorf("tool() expects a function, got %s", typeName(v))
 			}
-			return toolFromFunction(fn, name, desc), nil
+			t := toolFromFunction(fn, name, desc)
+			t.Effect = effect
+			return t, nil
 		}
 		if len(args) == 1 {
 			if s, ok := args[0].(string); ok {
@@ -1175,8 +1184,10 @@ func headerClient(headers map[string]string) *http.Client {
 // as the CLI's permission prompts), so that neither loses buffered input.
 var stdin = bufio.NewReader(os.Stdin)
 
-// ReadLine reads a line from standard input, without the line ending.
-func ReadLine() (string, error) {
+// ReadLine reads a line from standard input, without the line ending. It
+// is used by input() and by hosts that ask the user questions. A host can
+// replace it, for example to put the terminal in line mode while reading.
+var ReadLine = func() (string, error) {
 	line, err := stdin.ReadString('\n')
 	if err != nil && line == "" {
 		return "", err

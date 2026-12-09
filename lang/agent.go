@@ -48,6 +48,11 @@ func (t *Tool) Attr(name string) (Value, bool) {
 		return t.Description, true
 	case "schema":
 		return FromJSON(roundTrip(t.Schema)), true
+	case "effect":
+		if t.Effect == "" {
+			return nil, true
+		}
+		return t.Effect, true
 	case "copy":
 		if t.copyWith != nil {
 			return &Builtin{Name: t.Name + ".copy", Fn: func(_ context.Context, args []Value, kw *Dict) (Value, error) {
@@ -448,6 +453,7 @@ func (a *Agent) run(ctx context.Context, prompt string, state any) (*llm.Result,
 	}
 	if in.Trace != nil {
 		name, run := a.Name, runs.Add(1)
+		ctx = context.WithValue(ctx, runKey{}, run)
 		req.OnEvent = func(e llm.Event) { in.Trace(Event{Agent: name, Run: run, Event: e}) }
 		req.OnEvent(llm.Event{Kind: llm.EventStart, Input: prompt})
 	}

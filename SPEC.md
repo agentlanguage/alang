@@ -600,13 +600,15 @@ directly.
 |---|---|
 | `@tool` above a `def` | a tool built from the function |
 | `@tool("description")` | the same, with an explicit description |
-| `tool(fn, name=..., description=...)` | a tool from any function, with overrides |
+| `@tool(effect="external")` | the same, with an effect, so agents ask before calling it (§10.4) |
+| `tool(fn, name=..., description=..., effect=...)` | a tool from any function, with overrides |
 
 When a plain function, an agent or a swarm appears in an agent's `tools`, it
 is converted automatically (§10.3).
 
-Tool attributes are `name`, `description`, `schema` (a dict) and, for
-configurable built-in tools such as `bash`, `copy(...)`.
+Tool attributes are `name`, `description`, `schema` (a dict), `effect`
+(`None` or a string, §10.4) and, for configurable built-in tools such as
+`bash`, `copy(...)`.
 
 ### 9.2 Schema derivation
 
@@ -775,11 +777,15 @@ Every tool has an effect:
 
 | Effect | Tools |
 |---|---|
-| none | tools written in alang (`@tool`, functions), and agents and swarms used as tools |
+| none | tools written in alang (`@tool`, functions) that declare no effect, and agents and swarms used as tools |
 | `read` | `fs` tools that read: `read_file`, `list_dir`, `find_files`, `grep`; MCP tools the server marks read-only (`readOnlyHint`) |
 | `edit` | `fs` tools that write: `write_file`, `edit_file` |
 | `exec` | `bash` |
 | `external` | other MCP tools |
+
+A tool written in alang can declare any of these effects with
+`@tool(effect=...)`, for example a tool that sends email:
+`@tool(effect="external")`.
 
 The agent's `permissions` decide which calls need approval:
 

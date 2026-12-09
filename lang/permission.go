@@ -11,7 +11,8 @@ import (
 
 // Tool effects say what a tool can do to the world, so that an agent's
 // permission mode can decide which calls need a person's approval. Tools
-// written in alang have no effect: the program's own code is trusted.
+// written in alang have no effect unless they declare one with
+// @tool(effect=...): the program's own code is trusted.
 const (
 	EffectRead     = "read"     // reads files (fs read tools, read-only MCP tools)
 	EffectEdit     = "edit"     // changes files inside an fs root
@@ -25,6 +26,10 @@ const (
 	PermAcceptEdits = "accept_edits" // edits are allowed; ask before exec and external calls
 	PermBypass      = "bypass"       // allow everything; needs Interp.AllowBypass
 )
+
+// runKey holds the number of the agent run a tool call belongs to, so that
+// permission events can be traced with it.
+type runKey struct{}
 
 // EventPermission is traced when a tool call needed approval. Output is
 // "allowed" or "denied: reason"; IsError is set when it was denied.
@@ -93,7 +98,8 @@ func (a *Agent) guard(t *Tool, run func(context.Context, json.RawMessage) (strin
 			if !allowed {
 				out = "denied: " + reason
 			}
-			a.in.Trace(Event{Agent: a.Name, PermissionID: Str(req.m["id"]), Event: llm.Event{Kind: EventPermission, Tool: t.Name, Input: string(input), Output: out, IsError: !allowed}})
+			run, _ := ctx.Value(runKey{}).(int64)
+			a.in.Trace(Event{Agent: a.Name, Run: run, PermissionID: Str(req.m["id"]), Event: llm.Event{Kind: EventPermission, Tool: t.Name, Input: string(input), Output: out, IsError: !allowed}})
 		}
 		if !allowed {
 			return "", fmt.Errorf("permission denied: %s", reason)

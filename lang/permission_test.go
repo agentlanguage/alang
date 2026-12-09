@@ -28,6 +28,13 @@ def note(text: str) -> str:
     "Takes a note."
     return "noted " + text
 
+@tool(effect="external")
+def post(message: str) -> str:
+    "Posts a message."
+    return "posted " + message
+
+poster = agent(tools=[post])
+
 files = fs(dir, write=True)
 seen = []
 
@@ -59,12 +66,16 @@ copied = careful.copy(name="copied")
 		{`grumpy('call bash {"command": "echo hi"}')`, "permission denied: the user did not allow it"},
 		{`copied('call bash {"command": "rm x"}')`, "No deleting files."},
 		{`[careful.permissions, editor.permissions, grumpy.approver != None]`, `["ask", "accept_edits", True]`},
+		// your own tools ask when they declare an effect
+		{`poster('call post {"message": "hi"}')`, "permission denied: no one is available"},
+		{`poster.copy(approver=lambda r: True)('call post {"message": "hi"}')`, "tool said: posted hi"},
+		{`[note.effect, post.effect, files.write_file.effect, bash.effect]`, `[None, "external", "edit", "exec"]`},
 	} {
 		if got := Repr(eval(t, in, tt.src)); !strings.Contains(got, tt.want) {
 			t.Errorf("%s = %s, want %q", tt.src, got, tt.want)
 		}
 	}
-	if len(events) == 0 || events[0].Tool != "write_file" || !events[0].IsError {
+	if len(events) == 0 || events[0].Tool != "write_file" || !events[0].IsError || events[0].Run == 0 {
 		t.Errorf("permission events = %+v", events)
 	}
 
@@ -97,9 +108,10 @@ copied = careful.copy(name="copied")
 	}
 
 	for src, msg := range map[string]string{
-		`agent(permissions="bypass")`: "--allow-bypass",
-		`agent(permissions="yolo")`:   `permissions must be "ask", "accept_edits" or "bypass"`,
-		`agent(approver="yes")`:       "approver must be a function",
+		`agent(permissions="bypass")`:      "--allow-bypass",
+		`agent(permissions="yolo")`:        `permissions must be "ask", "accept_edits" or "bypass"`,
+		`agent(approver="yes")`:            "approver must be a function",
+		`tool(lambda x: x, effect="nuke")`: `effect must be "read", "edit", "exec" or "external"`,
 	} {
 		if _, err := in.Eval(context.Background(), src); err == nil || !strings.Contains(err.Error(), msg) {
 			t.Errorf("%s: err = %v, want %q", src, err, msg)

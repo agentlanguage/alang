@@ -581,6 +581,12 @@ function trace(e) {
       body = e.output;
       cls = "tool" + (e.isError ? " error" : "");
       break;
+    case "permission":
+      icon = e.isError ? "⛔" : "✅";
+      what = `${e.isError ? "denied" : "allowed"} ${e.tool}` + (e.isError ? ": " + oneLine(e.output.replace(/^denied: /, ""), 60) : "");
+      body = pretty(e.input);
+      cls = "tool" + (e.isError ? " error" : "");
+      break;
     case "text":
       icon = "💬";
       what = "says: " + oneLine(e.output);

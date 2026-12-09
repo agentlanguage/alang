@@ -274,6 +274,47 @@ calc("What is (2 + 3) * 7? Use your tools.")
   },
   {
     chapter: "Agents",
+    title: "Permissions",
+    text: `
+Some tools change the world: they write files, run commands or send
+messages. An agent asks before calling them, and a call nobody approves
+doesn't run. The agent is told why, so it can adapt.
+
+Built-in tools know what they do. Mark your own with
+\`@tool(effect="external")\` (or \`"edit"\`, \`"exec"\`) so they ask too.
+
+The playground has no one to ask, so the first call is denied. Give the
+agent an \`approver\`: a function that gets the request (\`id\`, \`agent\`,
+\`tool\`, \`effect\` and \`input\`) and returns \`True\`, \`False\`, or
+\`{"allow": False, "message": ...}\` to say why not.
+
+Open the **Trace** to see each decision. On your computer, \`alang\` asks
+you in the terminal instead.`,
+    code: `@tool(effect="external")
+def post(message: str) -> str:
+    "Posts a message to the team chat."
+    return "posted: " + message
+
+assistant = agent(
+    instructions="You post updates to the team chat.",
+    tools=[post],
+)
+
+# nobody can approve here, so this call is denied
+print(assistant("Lunch is at noon"))
+
+def no_secrets(req):
+    if "password" in req.input.message.lower():
+        return {"allow": False, "message": "Never post passwords"}
+    return True
+
+careful = assistant.copy(approver=no_secrets)
+print(careful("Lunch is at noon"))
+print(careful("The admin password is hunter2"))
+`,
+  },
+  {
+    chapter: "Agents",
     title: "Settings and copies",
     text: `
 Settings are just keyword arguments, so a dict can hold shared settings:

@@ -97,7 +97,8 @@ tool of another agent.
 An agent asks before it makes a tool call that changes something. Reading
 files never asks, and neither do your own `@tool` functions. Writing files,
 running `bash` and calling MCP tools that aren't marked read-only do ask.
-By default the question comes up in the terminal:
+Mark your own tools with `@tool(effect="external")` (or `"edit"`, `"exec"`)
+to make them ask too. By default the question comes up in the terminal:
 
 ```python
 fixer = agent(

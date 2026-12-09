@@ -181,6 +181,20 @@ func repl(in *lang.Interp, tracing *bool) (exitCode int) {
 	interactive := term.IsTerminal(int(os.Stdin.Fd()))
 	var rd lineReader
 	if interactive {
+		// liner keeps the terminal in raw mode (no echo, Enter sends \r)
+		// for the whole session. Lines read while code runs, by input()
+		// or a permission prompt, need the normal line mode back.
+		cooked, err := liner.TerminalMode()
+		if err == nil {
+			read := lang.ReadLine
+			lang.ReadLine = func() (string, error) {
+				if raw, err := liner.TerminalMode(); err == nil {
+					cooked.ApplyMode()
+					defer raw.ApplyMode()
+				}
+				return read()
+			}
+		}
 		st := liner.NewLiner()
 		st.SetCtrlCAborts(true)
 		hist := filepath.Join(os.TempDir(), ".alang_history")
