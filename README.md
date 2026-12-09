@@ -53,7 +53,7 @@ go install github.com/agentlanguage/alang/cmd/alang@latest   # or: make install
 export ANTHROPIC_API_KEY=...     # for Claude
 export GEMINI_API_KEY=...        # for Gemini (optional)
 alang                            # start the REPL
-alang examples/tour.al           # run a file
+alang examples/tour              # run a program (every .al file in the folder)
 ```
 
 In the REPL, type `:help` for commands and `exit()` or Ctrl-D to leave.
@@ -128,7 +128,7 @@ if not config.model:
 
 An error stops the program unless `try`/`except` catches it. To add context,
 call `error(...)` inside `except`. See
-[examples/errors.al](examples/errors.al) for retries, fallbacks and asking a
+[examples/errors](examples/errors/main.al) for retries, fallbacks and asking a
 model again when its JSON doesn't parse.
 
 ### Templates
@@ -230,19 +230,22 @@ answer = await job
 results as they arrive. If one task fails, the others are cancelled. Catch
 errors inside a task with `try`/`except` to keep going despite failures.
 
-### Loading code
+### Programs are folders
 
-```python
-load("lib")           # loads every .al file in lib/ as one unit
-load(".")             # loads the files next to this script
+```
+myapp/
+  main.al      # print(editor("Tighten this."))
+  agents.al    # editor = agent(instructions="...", tools=[word_count])
+  tools.al     # @tool  def word_count(text: str) -> int
 ```
 
-`load` takes folders, not files. The files in a folder work like a Go
-package: a name defined in one file can be used in any other, whatever the
-file order. alang parses every file first, then runs top-level statements in
-dependency order. A script that loads its own folder isn't run a second
-time. There is no `import` and no namespaces, paths are relative to where
-you run `alang`, and subfolders are not loaded. See SPEC §5.4.
+A program is a folder, like a Go package. `alang myapp` (or
+`alang myapp/main.al`) runs every `.al` file in it as one unit, so a name
+defined in one file can be used in any other, whatever the file order, with
+no imports. alang parses every file first, then runs top-level statements in
+dependency order. `load("lib")` adds another folder the same way. There are
+no namespaces, paths are relative to where you run `alang`, and subfolders
+are not loaded. See SPEC §5.4.
 
 ### Files and shell
 

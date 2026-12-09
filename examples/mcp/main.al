@@ -1,5 +1,5 @@
 # MCP servers are built in. Needs ANTHROPIC_API_KEY and npx.
-# (Files and shell commands don't need MCP: see fs() and bash in files.al.)
+# (Files and shell commands don't need MCP: see fs() and bash in examples/files.)
 
 memory = mcp(
     command="npx",

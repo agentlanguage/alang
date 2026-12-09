@@ -394,29 +394,33 @@ before the call. `and` and `or` short-circuit, and return the operand that
 decided the result (as in Python). `x if c else y` evaluates only the taken
 branch.
 
-### 5.4 Loading folders
+### 5.4 Programs and folders
 
-`load(folder)` evaluates code in the global scope, so what it defines
-becomes global. There are no modules or namespaces. Relative paths are
-resolved against the current directory.
+A program is a folder. Its `.al` files (not those in subfolders) form one
+unit, like the files of a Go package: names defined in one file can be used
+in any other, whatever the file order, without importing anything.
+`alang FOLDER` and `alang FOLDER/FILE.al` both run the whole folder (§16.1).
 
-- `load` only takes folders. Passing a file is an error; put the file in a
-  folder and load that.
-- A folder's `.al` files (not those in subfolders) form one unit, like the
-  files of a Go package. Names defined in one file can be used in any other,
-  whatever the file order:
-  1. Every file is parsed first. A syntax error in any file stops the load
-     before anything runs.
-  2. Top-level statements then run in dependency order: a statement runs
-     after the statements that define the names it uses, directly or
-     through the functions it calls. Statements with no such constraint run
-     in file order (files sorted by name), so output order is predictable.
-  3. Statements that depend on each other in a cycle, such as mutually
-     recursive functions, keep their file order.
+`load(folder)` adds another folder to the running program the same way. What
+it defines becomes global; there are no modules or namespaces. Relative
+paths are resolved against the current directory. `load` only takes
+folders; passing a file is an error.
+
+The files of a folder run as follows:
+
+1. Every file is parsed first. A syntax error in any file stops the program
+   or the load before anything runs.
+2. Top-level statements then run in dependency order: a statement runs after
+   the statements that define the names it uses, directly or through the
+   functions it calls. Statements with no such constraint run in file order
+   (files sorted by name), so output order is predictable.
+3. Statements that depend on each other in a cycle, such as mutually
+   recursive functions, keep their file order.
+
 - Define each top-level name in only one file. A statement that uses a name
   defined in several places runs after all of them.
-- Files that are already running are skipped. A script can call `load(".")`
-  to load the files next to it without running itself again.
+- Files that are already running are skipped, so loading the program's own
+  folder, or a folder twice from within itself, does nothing.
 - Errors are reported with the file they came from. The playground has no
   files, so `load` is not available there.
 
@@ -1089,7 +1093,9 @@ not tools.
 
 ### 16.1 Script mode
 
-`alang FILE` evaluates the file as a program. It exits with status 0 on
+`alang FOLDER` runs the program in a folder: every `.al` file in it, as one
+unit (§5.4). `alang FILE.al` runs the folder that contains the file. It
+exits with status 0 on
 success, 1 on an error, or the code given to `exit()`. MCP connections and
 background tasks are closed on exit.
 

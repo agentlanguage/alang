@@ -1,5 +1,5 @@
 # Built-in file and shell tools; no MCP server needed.
-# Run from the repository root:  alang examples/files.al
+# Run from the repository root:  alang examples/files
 # The first half runs offline; the agents run when ANTHROPIC_API_KEY is set.
 #
 # fs(root) returns read-only tools confined to root: read_file, list_dir,
@@ -51,6 +51,6 @@ tester = agent(
 
 if env("ANTHROPIC_API_KEY"):
     print(explorer("Which builtins does the language have for concurrency, and where are they implemented?"))
-    print(scribe("Read examples/*.al and write notes/examples.md with a one-line summary of each."))
+    print(scribe("Read examples/*/main.al and write notes/examples.md with a one-line summary of each."))
     print(scratch.read_file("notes/examples.md"))
     print(tester("Run go test ./llm and report the result."))

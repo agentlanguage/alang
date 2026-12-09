@@ -1,7 +1,8 @@
 // Command alang runs alang programs and the interactive REPL.
 //
 //	alang            start the REPL
-//	alang file.al    run a file
+//	alang dir        run a program: every .al file in dir
+//	alang file.al    the same, for the folder that holds file.al
 package main
 
 import (
@@ -59,11 +60,11 @@ func main() {
 
 	if len(os.Args) > 1 {
 		if os.Args[1] == "-h" || os.Args[1] == "--help" {
-			fmt.Print("usage: alang [file.al]\n\n" + help)
+			fmt.Print("usage: alang [folder | file.al]\n\nA program is a folder: every .al file in it runs as one unit.\n\n" + help)
 			return
 		}
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-		_, err := in.EvalFile(ctx, os.Args[1])
+		err := in.Run(ctx, os.Args[1])
 		stop()
 		var exit *lang.ExitError
 		switch {
@@ -72,7 +73,7 @@ func main() {
 			os.Exit(exit.Code)
 		case err != nil:
 			in.Close()
-			fatal(fmt.Errorf("%s: %w", os.Args[1], err))
+			fatal(err) // already names the file
 		}
 		return
 	}

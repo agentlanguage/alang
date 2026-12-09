@@ -782,18 +782,9 @@ func (in *Interp) installBuiltins() {
 		if !info.IsDir() {
 			return nil, fmt.Errorf("load: %s is a file; load takes a folder, e.g. load(%q)", path, filepath.Dir(path))
 		}
-		entries, err := os.ReadDir(path) // sorted by name
+		files, err := alFiles(path)
 		if err != nil {
-			return nil, err
-		}
-		var files []string
-		for _, e := range entries {
-			if !e.IsDir() && strings.HasSuffix(e.Name(), ".al") {
-				files = append(files, filepath.Join(path, e.Name()))
-			}
-		}
-		if len(files) == 0 {
-			return nil, fmt.Errorf("load: no .al files in %s", path)
+			return nil, fmt.Errorf("load: %w", err)
 		}
 		return nil, in.loadFolder(ctx, files)
 	})

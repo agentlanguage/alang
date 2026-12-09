@@ -502,7 +502,7 @@ greeter = agent(tools=[svc])
 }
 
 func TestExamplesParse(t *testing.T) {
-	files, _ := filepath.Glob("../examples/*.al")
+	files, _ := filepath.Glob("../examples/*/*.al")
 	files = append(files, "../editors/vscode/sample.al")
 	if len(files) == 0 {
 		t.Fatal("no examples found")
@@ -636,18 +636,42 @@ func TestInitOrder(t *testing.T) {
 	if want := "two\none 2\nthree\n"; out.String() != want {
 		t.Errorf("output = %q, want %q", out.String(), want)
 	}
+}
 
-	// a script can load its own folder; it is not run a second time
-	out.Reset()
-	main := filepath.Join(dir, "main.al")
-	if err := os.WriteFile(main, []byte("load("+strconv.Quote(dir)+")\nprint('main', two)\n"), 0o644); err != nil {
-		t.Fatal(err)
+func TestRun(t *testing.T) {
+	dir := t.TempDir()
+	for name, src := range map[string]string{
+		// main.al uses helpers.al without loading it
+		"main.al":    "print(greet('ada'))\n",
+		"helpers.al": "def greet(n):\n    f'hi {n}, from {NAME}'\nNAME = 'helpers'\n",
+		// loading the program's own folder again is harmless
+		"z.al":     "load(" + strconv.Quote(dir) + ")\n",
+		"notes.md": "not code\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if _, err := in.EvalFile(context.Background(), main); err != nil {
-		t.Fatal(err)
+	// a program can be named by its folder or by any .al file in it
+	for _, path := range []string{dir, filepath.Join(dir, "main.al"), filepath.Join(dir, "helpers.al")} {
+		in := New(nil)
+		var out bytes.Buffer
+		in.Out = &out
+		if err := in.Run(context.Background(), path); err != nil {
+			t.Fatalf("Run(%s): %v", path, err)
+		}
+		if want := "hi ada, from helpers\n"; out.String() != want {
+			t.Errorf("Run(%s) printed %q, want %q", path, out.String(), want)
+		}
 	}
-	if want := "two\none 2\nthree\nmain 2\n"; out.String() != want {
-		t.Errorf("self-load output = %q, want %q", out.String(), want)
+	for path, want := range map[string]string{
+		filepath.Join(dir, "notes.md"): "not an .al file",
+		filepath.Join(dir, "missing"):  "no such file",
+		t.TempDir():                    "no .al files",
+	} {
+		if err := New(nil).Run(context.Background(), path); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("Run(%s): err = %v, want %q", path, err, want)
+		}
 	}
 }
 

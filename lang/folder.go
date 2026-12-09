@@ -8,19 +8,47 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 )
 
-// EvalFile runs a file like Eval. While it runs, loading the file's folder
-// skips the file itself, so a script can load(".") to pull in the files
-// next to it.
-func (in *Interp) EvalFile(ctx context.Context, path string) (Value, error) {
-	src, err := os.ReadFile(path)
+// Run runs a program. A program is a folder: path names the folder, or any
+// .al file in it, and every .al file in the folder (not subfolders) runs as
+// one unit, as with load.
+func (in *Interp) Run(ctx context.Context, path string) error {
+	info, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	dir := path
+	if !info.IsDir() {
+		if filepath.Ext(path) != ".al" {
+			return fmt.Errorf("%s is not an .al file or a folder", path)
+		}
+		dir = filepath.Dir(path)
+	}
+	files, err := alFiles(dir)
+	if err != nil {
+		return err
+	}
+	return in.loadFolder(ctx, files)
+}
+
+// alFiles lists the .al files directly in dir, sorted by name.
+func alFiles(dir string) ([]string, error) {
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
 	}
-	done := in.markRunning([]string{path})
-	defer done()
-	return in.Eval(ctx, string(src))
+	var files []string
+	for _, e := range entries {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".al") {
+			files = append(files, filepath.Join(dir, e.Name()))
+		}
+	}
+	if len(files) == 0 {
+		return nil, fmt.Errorf("no .al files in %s", dir)
+	}
+	return files, nil
 }
 
 // markRunning records files as being evaluated and returns a function that
@@ -61,8 +89,8 @@ func (in *Interp) isRunning(path string) bool {
 // define the names it uses, including names used inside the functions it
 // calls; otherwise file order is kept. Statements that depend on each other
 // in a cycle (mutually recursive functions, say) keep their file order.
-// Files that are already running (the script that called load, or a folder
-// being loaded) are skipped.
+// Files that are already running (a folder being loaded, such as the
+// program's own) are skipped, so loading a folder twice is harmless.
 func (in *Interp) loadFolder(ctx context.Context, files []string) error {
 	files = slices.DeleteFunc(slices.Clone(files), in.isRunning)
 	done := in.markRunning(files)
