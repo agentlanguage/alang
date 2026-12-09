@@ -428,3 +428,38 @@ it, such as Antigravity. See [editors/vscode](editors/vscode/README.md).
   may do: which tools, models, files, hosts and commands are allowed, with
   spending and rate limits, and which actions need a human to approve them.
   The runtime would enforce the policy and log every decision.
+
+## What you can and can't build today
+
+You can build:
+
+- Assistants that use tools: your own functions, files in a folder you
+  choose, shell commands, and MCP servers.
+- Coding agents that read a code base, write docs, run tests and report
+  what failed.
+- Teams of agents: a lead that hands work to helpers, reviewers that run at
+  the same time, step-by-step pipelines, and planners that split a big task
+  into smaller ones.
+- Agents that check their own work: they revise until a critic approves,
+  retry when a call fails, switch to another model, or ask again when the
+  answer is not valid JSON.
+- Batch jobs that process many documents in parallel, with limits and
+  timeouts.
+- Chats that remember earlier messages while the program runs, and scripts
+  that stop and ask a person for input.
+- Programs that use Claude and Gemini together.
+
+You can't build yet:
+
+- Services. There is no web server, webhook or scheduler. A program starts,
+  does its work and exits.
+- Agents that call web APIs directly. There is no HTTP client yet. Use an
+  MCP server or a shell command instead.
+- Long-term memory. Chat history is lost when the program exits. You can
+  save it to files or an MCP server yourself. There are no embeddings or
+  vector search.
+- Agents that work with images, audio or PDFs. Everything is text.
+- Streaming or real-time agents. You get the answer when the agent is
+  done, not word by word.
+- Guaranteed structured output. You can ask for JSON and parse it, but the
+  model is not forced to follow a schema.
