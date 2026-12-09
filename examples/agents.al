@@ -37,7 +37,7 @@ draft = """
     """
 
 # keyword arguments become tagged context sections in the prompt
-print(editor("Rewrite this in under 20 words.", text=draft, audience="engineers"))
+print(editor("Rewrite the text in under 20 words for the audience.", text=draft, audience="engineers"))
 
 # .chat keeps history across calls; plain calls are stateless
 editor.chat("Remember: my name is Ada.")

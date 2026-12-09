@@ -19,7 +19,10 @@ editor = agent(
     tools=[word_count],
 )
 
-editor("Rewrite this in under 20 words.", text=draft)
+draft = read("draft.md")
+
+# text= is added to the prompt as a <text>...</text> section
+editor("Rewrite the text in under 20 words.", text=draft)
 ```
 
 ## Try it in your browser
