@@ -7,7 +7,7 @@ ifeq ($(BINDIR),)
 BINDIR := $(shell $(GO) env GOPATH)/bin
 endif
 
-.PHONY: all build install uninstall test vet fmt check clean
+.PHONY: all build install uninstall test vet fmt check clean playground playground-serve playground-test
 
 all: build
 
@@ -32,5 +32,19 @@ fmt:
 
 check: vet test
 
+# The browser playground: the interpreter compiled to WebAssembly plus a
+# static page. Serve the playground directory with any web server.
+playground:
+	GOOS=js GOARCH=wasm $(GO) build -ldflags="-s -w" -o playground/alang.wasm ./cmd/playground
+	cp "$$($(GO) env GOROOT)/lib/wasm/wasm_exec.js" playground/
+
+# serves on localhost, passing ANTHROPIC_API_KEY and GEMINI_API_KEY to the page
+playground-serve: playground
+	$(GO) run ./cmd/playground -dir playground
+
+# runs every lesson with the offline demo model (needs node)
+playground-test: playground
+	node playground/test.mjs
+
 clean:
-	rm -rf bin
+	rm -rf bin playground/alang.wasm playground/wasm_exec.js

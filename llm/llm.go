@@ -30,6 +30,8 @@ const (
 	EventToolCall   EventKind = "tool_call"
 	EventToolResult EventKind = "tool_result"
 	EventText       EventKind = "text"
+	EventStart      EventKind = "start" // an agent run began; Input is the prompt
+	EventDone       EventKind = "done"  // an agent run ended; Output is the answer
 )
 
 // Event reports progress during a run.

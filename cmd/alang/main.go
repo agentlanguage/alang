@@ -37,7 +37,7 @@ Blocks (lines ending in ':') continue until a blank line.
 Ctrl-C cancels a running evaluation. Tasks started with spawn keep
 running after their line finishes; await them later or :cancel them.
 
-  writer = agent(system="You write haiku.")
+  writer = agent(instructions="You write haiku.")
   writer("autumn rain")
 `
 

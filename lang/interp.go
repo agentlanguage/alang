@@ -66,6 +66,7 @@ type Attrs interface {
 // Event describes something an agent did; it is passed to Interp.Trace.
 type Event struct {
 	Agent string
+	Run   int64 // tells concurrent runs of the same agent apart
 	llm.Event
 }
 

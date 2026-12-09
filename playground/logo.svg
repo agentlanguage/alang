@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9d8cff"/>
+      <stop offset="1" stop-color="#5a3fd8"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff6c8"/>
+      <stop offset="1" stop-color="#ffc04d"/>
+    </linearGradient>
+    <clipPath id="tile"><rect width="64" height="64" rx="15"/></clipPath>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <path d="M0 40 Q32 30 64 44 V64 H0 Z" fill="#fff" opacity="0.07" clip-path="url(#tile)"/>
+  <circle cx="28" cy="36" r="11" fill="none" stroke="#fff" stroke-width="6.5"/>
+  <path d="M39 24 V47" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M48 9 L50.2 14.8 L56 17 L50.2 19.2 L48 25 L45.8 19.2 L40 17 L45.8 14.8 Z" fill="url(#spark)"/>
+</svg>

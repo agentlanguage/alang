@@ -73,7 +73,7 @@ def search(query: str, limit: int = 5) -> list:
 # agents, swarms, MCP
 writer = agent(
     description="Expands outlines into prose.",
-    system="You write clear prose.",   # a comment with a "quote" and 'apostrophe'
+    instructions="You write clear prose.",   # a comment with a "quote" and 'apostrophe'
     tools=[word_count, search],
     model="claude-opus-5",
     max_turns=20,

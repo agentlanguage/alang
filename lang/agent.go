@@ -262,18 +262,18 @@ func toolOutput(v Value) string {
 
 // ---- agents ----
 
-// Agent is an LLM with a system prompt and tools. Calling an agent runs it
+// Agent is an LLM with instructions and tools. Calling an agent runs it
 // on a fresh conversation; agent.chat() keeps history between calls.
 type Agent struct {
-	in          *Interp
-	Name        string
-	Description string
-	Model       string
-	System      Value // string or callable producing a string
-	Tools       Value
-	MaxTurns    int
-	MaxTokens   int64
-	Effort      string
+	in           *Interp
+	Name         string
+	Description  string
+	Model        string
+	Instructions Value // string or callable producing a string
+	Tools        Value
+	MaxTurns     int
+	MaxTokens    int64
+	Effort       string
 
 	named atomic.Bool // set once Name is given or inferred
 	mu    sync.Mutex
@@ -303,15 +303,18 @@ func (s *Swarm) autoName(name string) {
 }
 
 var agentFields = map[string]bool{
-	"name": true, "description": true, "model": true, "system": true, "tools": true,
+	"name": true, "description": true, "model": true, "instructions": true, "tools": true,
 	"max_turns": true, "max_tokens": true, "effort": true,
 }
+
+// runs numbers agent runs for Event.Run.
+var runs atomic.Int64
 
 func (in *Interp) newAgent(kw *Dict, base *Agent) (*Agent, error) {
 	a := &Agent{in: in, Name: "agent", Model: in.Model, MaxTurns: 20, MaxTokens: 16000}
 	if base != nil {
 		a = &Agent{in: in, Name: base.Name, Description: base.Description, Model: base.Model,
-			System: base.System, Tools: base.Tools, MaxTurns: base.MaxTurns, MaxTokens: base.MaxTokens, Effort: base.Effort}
+			Instructions: base.Instructions, Tools: base.Tools, MaxTurns: base.MaxTurns, MaxTokens: base.MaxTokens, Effort: base.Effort}
 	}
 	if kw == nil {
 		return a, nil
@@ -332,8 +335,8 @@ func (in *Interp) newAgent(kw *Dict, base *Agent) (*Agent, error) {
 			a.Model, err = asString(v, k)
 		case "effort":
 			a.Effort, err = asString(v, k)
-		case "system":
-			a.System = v
+		case "instructions":
+			a.Instructions = v
 		case "tools":
 			a.Tools = v
 		case "max_turns":
@@ -406,7 +409,7 @@ func (a *Agent) run(ctx context.Context, prompt string, state any) (*llm.Result,
 	if in.LLM == nil {
 		return nil, fmt.Errorf("no model provider configured")
 	}
-	system, err := a.renderSystem(ctx, prompt)
+	system, err := a.renderInstructions(ctx, prompt)
 	if err != nil {
 		return nil, err
 	}
@@ -419,21 +422,28 @@ func (a *Agent) run(ctx context.Context, prompt string, state any) (*llm.Result,
 		MaxTokens: a.MaxTokens, MaxTurns: a.MaxTurns, Effort: a.Effort, State: state,
 	}
 	if in.Trace != nil {
-		name := a.Name
-		req.OnEvent = func(e llm.Event) { in.Trace(Event{Agent: name, Event: e}) }
+		name, run := a.Name, runs.Add(1)
+		req.OnEvent = func(e llm.Event) { in.Trace(Event{Agent: name, Run: run, Event: e}) }
+		req.OnEvent(llm.Event{Kind: llm.EventStart, Input: prompt})
 	}
 	res, err := in.LLM.Run(ctx, req)
 	if err != nil {
+		if req.OnEvent != nil {
+			req.OnEvent(llm.Event{Kind: llm.EventDone, Output: err.Error(), IsError: true})
+		}
 		return nil, fmt.Errorf("agent %s: %w", a.Name, err)
+	}
+	if req.OnEvent != nil {
+		req.OnEvent(llm.Event{Kind: llm.EventDone, Output: res.Text})
 	}
 	return res, nil
 }
 
-// renderSystem evaluates the system prompt. A callable system prompt is
-// re-rendered on every run (with the prompt if it takes an argument),
-// which keeps context templates fresh.
-func (a *Agent) renderSystem(ctx context.Context, prompt string) (string, error) {
-	switch s := a.System.(type) {
+// renderInstructions evaluates the instructions, which become the system
+// prompt. Callable instructions are re-rendered on every run (with the
+// prompt if it takes an argument), which keeps context templates fresh.
+func (a *Agent) renderInstructions(ctx context.Context, prompt string) (string, error) {
+	switch s := a.Instructions.(type) {
 	case nil:
 		return "", nil
 	case string:
@@ -445,11 +455,11 @@ func (a *Agent) renderSystem(ctx context.Context, prompt string) (string, error)
 		}
 		v, err := s.Call(ctx, args, nil)
 		if err != nil {
-			return "", fmt.Errorf("agent %s: rendering system prompt: %w", a.Name, err)
+			return "", fmt.Errorf("agent %s: rendering instructions: %w", a.Name, err)
 		}
 		return Str(v), nil
 	}
-	return Str(a.System), nil
+	return Str(a.Instructions), nil
 }
 
 func (a *Agent) Attr(name string) (Value, bool) {
@@ -460,8 +470,8 @@ func (a *Agent) Attr(name string) (Value, bool) {
 		return a.Description, true
 	case "model":
 		return a.Model, true
-	case "system":
-		return a.System, true
+	case "instructions":
+		return a.Instructions, true
 	case "tools":
 		if a.Tools == nil {
 			return NewList(), true

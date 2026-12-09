@@ -74,7 +74,7 @@
       }
     },
     "block-field": {
-      "match": "(?<![A-Za-z0-9_.])(system|tools|model|max_turns|max_tokens|effort|agents|mode|combine|lead|command|args|url|headers|env|description|name|members)[ \\t]*(=)(?!=)",
+      "match": "(?<![A-Za-z0-9_.])(instructions|tools|model|max_turns|max_tokens|effort|agents|mode|combine|lead|command|args|url|headers|env|description|name|members)[ \\t]*(=)(?!=)",
       "captures": {
         "1": {
           "name": "variable.other.property.alang"

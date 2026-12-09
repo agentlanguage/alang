@@ -15,12 +15,26 @@ def word_count(text: str) -> int:
 
 editor = agent(
     description="Tightens prose.",
-    system="You are a meticulous editor.",
+    instructions="You are a meticulous editor.",
     tools=[word_count],
 )
 
 editor("Rewrite this in under 20 words.", text=draft)
 ```
+
+## Try it in your browser
+
+The [playground](playground) runs alang in your browser, with lessons that
+walk through the language and a trace that shows what each agent does.
+It works offline with a demo model, or with your own API key. To run it
+locally:
+
+```sh
+make playground-serve            # then open http://localhost:8080
+```
+
+Run locally, it picks up `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` from your
+environment.
 
 ## Install and run
 
@@ -131,7 +145,7 @@ def search(query: str, limit: int = 5) -> list:
 ```python
 researcher = agent(
     description="Finds facts.",
-    system="You are a careful researcher.",
+    instructions="You are a careful researcher.",
     tools=[search],
     effort="high",
 )
@@ -139,7 +153,7 @@ researcher = agent(
 
 An agent is a value built from its settings. Pass them as keyword
 arguments, or as a dict, which makes it easy to share settings:
-`agent(base | {"system": "..."})`. An agent takes its name from the variable
+`agent(base | {"instructions": "..."})`. An agent takes its name from the variable
 it is assigned to.
 
 - `researcher("question")` runs a task and returns the answer. Each call

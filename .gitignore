@@ -1,2 +1,4 @@
 bin/
+playground/alang.wasm
+playground/wasm_exec.js
 *.vsix

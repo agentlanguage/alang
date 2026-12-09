@@ -191,8 +191,8 @@ func TestConcurrentAgents(t *testing.T) {
 	})
 	in := New(slow)
 	v := eval(t, in, `
-summarizer = agent(system="sum")
-critic = agent(system="crit")
+summarizer = agent(instructions="sum")
+critic = agent(instructions="crit")
 docs = ["d1", "d2", "d3"]
 summaries = await [spawn summarizer(d) for d in docs]
 both = await {"s": spawn summarizer("x"), "c": spawn critic("x")}

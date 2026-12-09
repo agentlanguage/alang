@@ -12,7 +12,7 @@ memory = mcp(
 print([t.name for t in memory.tools])
 
 archivist = agent(
-    system="You keep a knowledge graph with your tools. Store facts as entities, relations and observations.",
+    instructions="You keep a knowledge graph with your tools. Store facts as entities, relations and observations.",
     tools=[memory],
 )
 

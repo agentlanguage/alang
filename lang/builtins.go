@@ -901,7 +901,7 @@ func (in *Interp) installBuiltins() {
 		return in.newFS(args, kw)
 	})
 	in.def("llm", func(ctx context.Context, args []Value, kw *Dict) (Value, error) {
-		// one-shot completion: llm("prompt", system=..., model=...)
+		// one-shot completion: llm("prompt", instructions=..., model=...)
 		if err := nargs("llm", args, 1, 1); err != nil {
 			return nil, err
 		}
@@ -909,7 +909,7 @@ func (in *Interp) installBuiltins() {
 			return nil, fmt.Errorf("no model provider configured")
 		}
 		model, _ := kwArg(kw, "model", in.Model).(string)
-		system, _ := kwArg(kw, "system", "").(string)
+		system, _ := kwArg(kw, "instructions", "").(string)
 		res, err := in.LLM.Run(ctx, llm.Request{Model: model, System: system, Prompt: Str(args[0]), MaxTokens: 16000, MaxTurns: 1})
 		if err != nil {
 			return nil, err

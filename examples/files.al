@@ -34,18 +34,18 @@ print(sh("find . -type f"))
 # only touch the scratch directory:
 explorer = agent(
     description="Answers questions about the code base.",
-    system="Explore the repository with your tools before answering. Cite file paths.",
+    instructions="Explore the repository with your tools before answering. Cite file paths.",
     tools=[repo],
 )
 
 scribe = agent(
-    system="You write concise Markdown documentation files.",
+    instructions="You write concise Markdown documentation files.",
     tools=[repo.only("read_file", "find_files"), scratch.only("write_file")],
 )
 
 # a tester that can run commands (bash is unconfined; see above)
 tester = agent(
-    system="You run the Go tests and summarize failures in one short paragraph.",
+    instructions="You run the Go tests and summarize failures in one short paragraph.",
     tools=[bash.copy(timeout=300), repo.only("read_file", "grep")],
 )
 

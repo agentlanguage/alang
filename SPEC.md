@@ -633,7 +633,7 @@ A program calls a tool like a function: `t(a, b)` or `t(a=1)`.
 researcher = agent(
     description="Finds facts.",
     model="claude-opus-5",
-    system="You are a careful researcher.",
+    instructions="You are a careful researcher.",
     tools=[search],
     max_turns=20,
     max_tokens=16000,
@@ -644,13 +644,13 @@ researcher = agent(
 Agents, swarms and MCP servers are built by calling their constructor with
 settings. Settings may be given in three ways:
 
-- as keyword arguments: `agent(system="...", tools=[...])`,
-- as one dict: `agent({"system": "...", "tools": [...]})`,
+- as keyword arguments: `agent(instructions="...", tools=[...])`,
+- as one dict: `agent({"instructions": "...", "tools": [...]})`,
 - as a dict followed by keywords, which override it:
-  `agent(base, system="...")`.
+  `agent(base, instructions="...")`.
 
 A dict makes settings easy to share and compute:
-`[agent(base | {"system": p}) for p in prompts]`.
+`[agent(base | {"instructions": p}) for p in prompts]`.
 
 **Naming.** When a constructor is called without `name`, the value is
 unnamed. The first time an unnamed value is assigned to a single name, it
@@ -670,7 +670,7 @@ The agent settings are:
 | `name` | str | the variable it is assigned to | the name used in traces and when the agent is a tool |
 | `description` | str | `""` | describes the agent when it is delegated to |
 | `model` | str | the interpreter's default (§16.3) | model ID; names starting with `gemini-` use Gemini |
-| `system` | str or function | `""` | system prompt (see below) |
+| `instructions` | str or function | `""` | what the agent should do; sent as the system prompt (see below) |
 | `tools` | tool-like or list | none | see §10.3 |
 | `max_turns` | int | `20` | maximum model calls in one run's tool loop |
 | `max_tokens` | int | `16000` | maximum output tokens per model call |
@@ -680,8 +680,8 @@ An unknown field is an error. Tools are collected and validated when the
 agent is created, so a bad tool or a duplicate tool name fails at definition
 time.
 
-If `system` is a function, it is called before every run, and its result
-(a string, usually a template) becomes the system prompt. If its first
+If `instructions` is a function, it is called before every run, and its
+result (a string, usually a template) becomes the system prompt. If its first
 parameter has no default, the function receives the prompt.
 
 ### 10.2 Running
@@ -707,7 +707,7 @@ Agent attributes:
 
 | Attribute | Meaning |
 |---|---|
-| `name`, `description`, `model`, `system`, `tools`, `max_turns`, `max_tokens`, `effort` | the fields |
+| `name`, `description`, `model`, `instructions`, `tools`, `max_turns`, `max_tokens`, `effort` | the fields |
 | `run(...)` | the same as calling the agent |
 | `chat(...)` | runs the task on top of the agent's conversation and keeps the result: a stateful, multi-turn session |
 | `history` | the chat transcript, as a list of `{"role": ..., "content": ...}` |
@@ -734,7 +734,7 @@ Two tools with the same name in one agent are an error.
 
 ### 10.4 One-shot completions
 
-`llm(prompt, system="", model=default)` makes a single model call without
+`llm(prompt, instructions="", model=default)` makes a single model call without
 tools and returns the text.
 
 ## 11. Swarms

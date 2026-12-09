@@ -14,8 +14,8 @@ def today() -> str:
     "Returns today's date."
     now("2006-01-02")
 
-# a system prompt can be a function; it's re-rendered on every run
-def editor_system(prompt):
+# instructions can be a function; it's re-rendered on every run
+def editor_instructions(prompt):
     f"""
     You are a meticulous editor. Today is {now("Monday, January 2")}.
     {if len(prompt) > 2000}
@@ -26,7 +26,7 @@ def editor_system(prompt):
 
 editor = agent(
     description="Tightens prose to a word limit.",
-    system=editor_system,
+    instructions=editor_instructions,
     tools=[word_count, today],
     effort="medium",
 )
@@ -44,5 +44,5 @@ editor.chat("Remember: my name is Ada.")
 print(editor.chat("What's my name?"))
 
 # .copy returns a modified copy
-terse = editor.copy(name="terse", system="Answer in five words or fewer.")
+terse = editor.copy(name="terse", instructions="Answer in five words or fewer.")
 print(terse("What is an agent?"))

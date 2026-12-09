@@ -123,7 +123,7 @@ func TestErrors(t *testing.T) {
 		{"[1][5]", "out of range"},
 		{"def f():\nreturn 1", "indented block"},
 		{"assert(1 == 2, 'math')", "assertion failed: math"},
-		{"agent a:\n    system = 'x'", "write `a = agent(...)`"},
+		{"agent a:\n    instructions = 'x'", "write `a = agent(...)`"},
 		{"a = agent(sytem='x')", `unknown field "sytem"`},
 		{"a = agent('x')", "keyword arguments or a dict"},
 	}
@@ -193,14 +193,14 @@ func TestAgentConstruction(t *testing.T) {
 	got := eval(t, in, `
 base = {"model": "m1", "effort": "high"}
 writer = agent(base, description="Writes haiku.", effort="low")
-critic = agent(base | {"system": "harsh"})
+critic = agent(base | {"instructions": "harsh"})
 fixed = agent(name="explicit")
 alias = writer
 fast = writer.copy(model="m2")
 studio = swarm(agents=[writer, critic], mode="parallel")
 chain = pipeline(writer, critic)
 
-[writer.name, writer.description, writer.model, writer.effort, critic.name, critic.system,
+[writer.name, writer.description, writer.model, writer.effort, critic.name, critic.instructions,
  fixed.name, alias.name, fast.name, studio.name, chain.name, parallel(writer, critic).name,
  agent().name]
 `)
@@ -266,24 +266,25 @@ def persona(prompt):
 
 calc = agent(
     description="Does arithmetic.",
-    system="calc",
+    instructions="calc",
     tools=[add],
     model="claude-sonnet-5",
 )
 
-writer = agent(system=persona)
+writer = agent(instructions=persona)
 `)
 	if v := eval(t, in, `calc('call add {"a": 2, "b": 3}')`); v != "tool said: 5" {
 		t.Errorf("tool call: %v", v)
 	}
-	if len(events) != 1 || events[0].Agent != "calc" || events[0].Tool != "add" {
+	if len(events) != 3 || events[0].Kind != llm.EventStart || events[1].Agent != "calc" || events[1].Tool != "add" ||
+		events[2].Kind != llm.EventDone || events[2].Output != "tool said: 5" {
 		t.Errorf("events = %+v", events)
 	}
 	if log[0].Model != "claude-sonnet-5" || log[0].Tools[0].Description != "Adds two numbers." {
 		t.Errorf("request = %+v", log[0])
 	}
 	if v := eval(t, in, `writer("hi")`); v != "[You are terse. Task length: 2] hi (turn 1)" {
-		t.Errorf("callable system: %v", v)
+		t.Errorf("callable instructions: %v", v)
 	}
 	if v := eval(t, in, `writer("draft", topic="cats")`); v != "[You are terse. Task length: 28] draft\n\n<topic>\ncats\n</topic> (turn 1)" {
 		t.Errorf("kwargs prompt: %q", v)
@@ -303,10 +304,10 @@ writer = agent(system=persona)
 	}
 
 	// functional update
-	if v := eval(t, in, `writer.copy(system="other")("x")`); v != "[other] x (turn 1)" {
+	if v := eval(t, in, `writer.copy(instructions="other")("x")`); v != "[other] x (turn 1)" {
 		t.Errorf("with: %v", v)
 	}
-	if v := eval(t, in, `calc.system`); v != "calc" {
+	if v := eval(t, in, `calc.instructions`); v != "calc" {
 		t.Errorf("with mutated original: %v", v)
 	}
 	if v := eval(t, in, `calc.description`); v != "Does arithmetic." {
@@ -324,9 +325,9 @@ func TestSwarms(t *testing.T) {
 	var mu sync.Mutex
 	in := New(fakeLLM(&log, &mu))
 	eval(t, in, `
-a = agent(system="A")
-b = agent(system="B")
-boss = agent(system="boss")
+a = agent(instructions="A")
+b = agent(instructions="B")
+boss = agent(instructions="boss")
 chain = swarm(agents=[a, b], mode="pipeline")
 both = parallel(a, b)
 merged = parallel(a, b, combine=lambda r: join(values(r), " | "))

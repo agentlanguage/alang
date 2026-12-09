@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>alang playground</title>
+<meta name="description" content="Learn alang, a small language for building with AI agents, in your browser.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Lessons" title="Lessons">☰</button>
+  <a class="brand" href="./"><img class="logo" src="logo.svg" alt="">alang <span class="muted">playground</span></a>
+  <div class="spacer"></div>
+  <button class="btn" id="model-btn" title="Choose a model and add API keys"><span class="dot" id="model-dot"></span><span id="model-label">Demo model</span></button>
+  <button class="btn primary" id="run-btn" title="Run (Ctrl+Enter)" disabled>▶ Run</button>
+  <button class="btn danger" id="stop-btn" title="Stop" hidden>■ Stop</button>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Lessons">
+    <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
+    <div id="lesson-list"></div>
+    <button class="lesson-item scratch" id="scratch-btn">✎ Scratchpad</button>
+  </nav>
+
+  <main class="main">
+    <section class="lesson" id="lesson">
+      <div class="lesson-head">
+        <span class="chapter" id="lesson-chapter"></span>
+        <h1 id="lesson-title"></h1>
+      </div>
+      <div class="lesson-text" id="lesson-text"></div>
+      <div class="lesson-nav">
+        <button class="btn small" id="prev-btn">← Back</button>
+        <button class="btn small" id="reset-btn" title="Restore the lesson's code">Reset code</button>
+        <button class="btn small primary" id="next-btn">Next →</button>
+      </div>
+    </section>
+
+    <section class="editor-wrap">
+      <div class="gutter" id="gutter" aria-hidden="true"></div>
+      <div class="editor">
+        <div class="error-mark" id="error-mark" hidden></div>
+        <pre class="highlight" id="highlight" aria-hidden="true"></pre>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code editor"></textarea>
+      </div>
+    </section>
+  </main>
+
+  <aside class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="output" role="tab">Output</button>
+      <button class="tab" data-tab="trace" role="tab">Trace <span class="badge" id="trace-count" hidden></span></button>
+      <span class="spacer"></span>
+      <span class="status" id="status"></span>
+    </div>
+    <div class="tab-body" id="output-tab">
+      <div class="output" id="output"><div class="placeholder">Press <kbd>▶ Run</kbd> or <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to run the program.</div></div>
+    </div>
+    <div class="tab-body" id="trace-tab" hidden>
+      <div class="timeline" id="timeline"></div>
+      <div class="events" id="events"><div class="placeholder">Agent activity appears here: when each agent starts and finishes, and every tool it calls.</div></div>
+    </div>
+  </aside>
+</div>
+
+<div class="loading" id="loading">
+  <div class="loading-box">
+    <img class="logo big" src="logo.svg" alt="">
+    <div>Loading the alang interpreter…</div>
+    <div class="muted" id="loading-detail"></div>
+  </div>
+</div>
+
+<dialog id="settings">
+  <form method="dialog">
+    <h2>Models</h2>
+    <p class="muted">Without a key, agents talk to an offline <b>demo model</b> that describes what it received. Add a key to use real models. Keys stay in this browser and are sent only to the model provider. When you run the playground locally with <code>make playground-serve</code>, it uses <code>ANTHROPIC_API_KEY</code> and <code>GEMINI_API_KEY</code> from your environment.</p>
+    <label>Anthropic API key
+      <input type="password" id="anthropic-key" placeholder="sk-ant-…" autocomplete="off">
+    </label>
+    <label>Gemini API key
+      <input type="password" id="gemini-key" placeholder="optional, for gemini-* models" autocomplete="off">
+    </label>
+    <label>Default model
+      <input type="text" id="default-model" placeholder="claude-opus-5" list="models" autocomplete="off">
+      <datalist id="models">
+        <option value="claude-opus-5">
+        <option value="claude-sonnet-5">
+        <option value="claude-haiku-4-5">
+        <option value="gemini-pro-latest">
+        <option value="gemini-flash-latest">
+      </datalist>
+    </label>
+    <div class="dialog-actions">
+      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" value="save" id="save-settings">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="wasm_exec.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
