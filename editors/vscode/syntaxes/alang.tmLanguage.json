@@ -207,7 +207,7 @@
     },
     "builtin": {
       "name": "support.function.builtin.alang",
-      "match": "(?<!\\.)\\b(print|repr|str|int|float|bool|list|dict|type|len|range|map|pmap|filter|reduce|sum|min|max|sorted|reversed|enumerate|zip|any|all|flatten|join|split|partial|keys|values|items|get|abs|round|json|parse_json|read|write|env|now|sleep|input|load|error|assert|exit|agent|tool|swarm|pipeline|parallel|distribute|mcp|fs|bash|llm|race|as_completed)\\b(?![ \\t]*=[^=])"
+      "match": "(?<!\\.)\\b(print|repr|str|int|float|bool|list|dict|type|len|range|map|pmap|filter|reduce|sum|min|max|sorted|reversed|enumerate|zip|any|all|flatten|join|split|partial|keys|values|items|get|abs|round|json|parse_json|read|write|env|now|sleep|input|load|error|assert|exit|agent|tool|swarm|mcp|fs|bash|llm|race|as_completed)\\b(?![ \\t]*=[^=])"
     },
     "function-call": {
       "match": "\\b([A-Za-z_][A-Za-z0-9_]*)(?=[ \\t]*\\()",

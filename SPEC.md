@@ -282,7 +282,7 @@ first column.
 | `builtin` | built-in function or bound method | |
 | `tool` | a callable with a JSON schema, offered to models | `tool(...)`, `@tool` |
 | `agent` | an LLM agent | `agent(...)` |
-| `swarm` | a group of agents | `swarm(...)`, `pipeline(...)`, ... |
+| `swarm` | a group of agents | `swarm(...)` |
 | `mcp` | a connected MCP server (a toolset) | `mcp(...)` |
 | `toolset` | a named collection of tools | `fs(...)` |
 | `future` | the eventual result of a spawned task | `spawn expr` |
@@ -805,14 +805,6 @@ and then runs according to `mode`:
 | `parallel` | Runs every member concurrently on the same prompt. The result is a dict from member name to output; duplicate names get the suffixes `_1`, `_2`, …. If `combine` is a function, returns `combine(results)`. If it is an agent or swarm, the results are formatted into a prompt as one section per member and passed to it. If any member fails, the others are cancelled and the error is raised. |
 | `distribute` | Splits the prompt into at most `max_agents` independent subtasks and runs each on a member, at most `max_concurrency` at once. The result is a list with one dict per subtask, `{"agent": name, "task": subtask, "output": output}`, in the order they were planned. If there is a `combine`, its answer is returned instead; see below. |
 
-Shorthand constructors:
-
-| Call | Equivalent |
-|---|---|
-| `pipeline(a, b, ...)` | `swarm(agents=[a, b, ...], mode="pipeline")` |
-| `parallel(a, b, ..., combine=f)` | `swarm(agents=[...], mode="parallel", combine=f)` |
-| `distribute(w1, w2, ..., lead=p, combine=c, max_agents=n, max_concurrency=m)` | `swarm(agents=[w1, w2, ...], mode="distribute", ...)` |
-
 In `distribute` mode, the plan comes from `lead`:
 
 * If `lead` is an agent, it runs with an extra `assign(task, agent)` tool
@@ -837,7 +829,13 @@ If any subtask fails, the others are cancelled and the error is raised.
 
 ```python
 researcher = agent(instructions="Research the question. Cite sources.")
-team = distribute(researcher, max_agents=5, max_concurrency=2, combine=writer)
+team = swarm(
+    agents=[researcher],
+    mode="distribute",
+    max_agents=5,
+    max_concurrency=2,
+    combine=writer,
+)
 team("Compare the energy policies of France, Germany and Japan.")
 ```
 
@@ -1090,8 +1088,7 @@ not tools.
 
 ### Agents and concurrency
 
-`tool`, `agent`, `swarm`, `pipeline`, `parallel`, `distribute`,
-`mcp`, `fs`, `bash`, `llm` (§9–§12), and `await`, `race`,
+`tool`, `agent`, `swarm`, `mcp`, `fs`, `bash`, `llm` (§9–§12), and `await`, `race`,
 `as_completed`, `pmap` (§13).
 
 ## 16. Programs, the REPL and the environment

@@ -16,7 +16,7 @@ const CONSTANTS = new Set(["True", "False", "None"]);
 const BUILTINS = new Set(
   ("print repr str int float bool type len list dict range map pmap race as_completed filter reduce sum min max " +
     "sorted reversed enumerate zip any all flatten join split keys values items get abs round partial json parse_json " +
-    "read write env now sleep input error assert exit load tool agent swarm pipeline parallel distribute mcp fs llm bash")
+    "read write env now sleep input error assert exit load tool agent swarm mcp fs llm bash")
     .split(" "),
 );
 const TAGS = /^(\s*)(for|if|elif|else|end)\b/;

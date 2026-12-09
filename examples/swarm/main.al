@@ -31,7 +31,10 @@ writer = agent(
     instructions="Expand the input into prose of at most 150 words.",
 )
 
-blog = pipeline(outliner, writer)
+blog = swarm(
+    agents=[outliner, writer],
+    mode="pipeline",
+)
 print(blog("Why functional languages suit agent orchestration"))
 
 # delegation: a lead that has other agents as tools hands them work

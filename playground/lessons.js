@@ -319,15 +319,18 @@ len(tutor.history)
     chapter: "Teams",
     title: "Pipelines",
     text: `
-A **swarm** combines agents. \`pipeline(a, b, c)\` passes each agent's
-output to the next one, like an assembly line.
+A **swarm** combines agents. A swarm with \`mode="pipeline"\` passes each
+agent's output to the next one, like an assembly line.
 
 Run it and open the **Trace**: the bars run one after another.`,
     code: `outliner = agent(instructions="Turn the topic into a three-point outline.")
 drafter = agent(instructions="Expand the outline into a short paragraph.")
 editor = agent(instructions="Tighten the paragraph. Reply with the result only.")
 
-write = pipeline(outliner, drafter, editor)
+write = swarm(
+    agents=[outliner, drafter, editor],
+    mode="pipeline",
+)
 write("why octopuses are clever")
 `,
   },
@@ -335,8 +338,8 @@ write("why octopuses are clever")
     chapter: "Teams",
     title: "Parallel",
     text: `
-\`parallel(a, b, ...)\` runs every agent at once on the same input and
-returns a dict from agent name to answer.
+A swarm with \`mode="parallel"\` runs every agent at once on the same input
+and returns a dict from agent name to answer.
 
 Run it and open the **Trace**: the bars overlap, because the reviewers work
 at the same time.
@@ -346,12 +349,16 @@ Pass \`combine=\` to merge the answers, with a function or another agent.`,
 style = agent(instructions="Review code for style.")
 perf = agent(instructions="Review code for performance.")
 
-review = parallel(security, style, perf)
+review = swarm(agents=[security, style, perf], mode="parallel")
 reports = review("def f(x): eval(x)")
 for name, report in reports.items():
     print(name, "->", report)
 
-summary = parallel(security, style, combine=lambda r: join(values(r), "\\n---\\n"))
+summary = swarm(
+    agents=[security, style],
+    mode="parallel",
+    combine=lambda r: join(values(r), "\\n---\\n"),
+)
 summary("def g(): pass")
 `,
   },
@@ -388,8 +395,8 @@ agency("Write a slogan for a bakery.")
     chapter: "Teams",
     title: "Distribute",
     text: `
-\`distribute(worker, ...)\` splits a big task into smaller ones and hands
-each to a worker. A planner decides the split: pass your own agent as
+A swarm with \`mode="distribute"\` splits a big task into smaller ones and
+hands each to a worker. A planner decides the split: pass your own agent as
 \`lead=\`, or let alang use a default one.
 
 - \`max_agents\` caps how many subtasks the planner may create.
@@ -401,7 +408,12 @@ researchers run at once. The demo model makes one subtask per list item;
 a real model decides how to split the task.`,
     code: `researcher = agent(instructions="Research the question. Be brief.")
 
-team = distribute(researcher, max_agents=4, max_concurrency=2)
+team = swarm(
+    agents=[researcher],
+    mode="distribute",
+    max_agents=4,
+    max_concurrency=2,
+)
 results = team("""Research bike lanes in:
 - Amsterdam
 - Copenhagen
@@ -412,7 +424,12 @@ for r in results:
 
 # combine writes one answer from all the results
 writer = agent(instructions="Summarize the findings in three sentences.")
-report = distribute(researcher, max_concurrency=2, combine=writer)
+report = swarm(
+    agents=[researcher],
+    mode="distribute",
+    max_concurrency=2,
+    combine=writer,
+)
 report("""Research bike lanes in:
 - Amsterdam
 - Copenhagen""")

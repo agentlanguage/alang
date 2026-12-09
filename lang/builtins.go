@@ -838,22 +838,6 @@ func (in *Interp) installBuiltins() {
 		}
 		return in.newSwarm(cfg)
 	})
-	mkSwarm := func(mode string) func(context.Context, []Value, *Dict) (Value, error) {
-		return func(_ context.Context, args []Value, kw *Dict) (Value, error) {
-			d := NewDict()
-			d.set("mode", mode)
-			d.set("agents", NewList(args...))
-			if kw != nil {
-				for _, k := range kw.keys {
-					d.set(k, kw.m[k])
-				}
-			}
-			return in.newSwarm(d)
-		}
-	}
-	in.def("pipeline", mkSwarm("pipeline"))
-	in.def("parallel", mkSwarm("parallel"))
-	in.def("distribute", mkSwarm("distribute"))
 	in.def("mcp", func(ctx context.Context, args []Value, kw *Dict) (Value, error) {
 		cfg, err := config("mcp", args, kw)
 		if err != nil {

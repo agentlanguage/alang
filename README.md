@@ -86,7 +86,7 @@ editor_in_chief("A short explainer on how lithium batteries are recycled.")
 ```
 
 **A review board built from data.** Agents are values, so a comprehension can
-build a panel. `parallel` runs them at once, and a moderator merges the
+build a panel. A `parallel` swarm runs them at once, and a moderator merges the
 critiques:
 
 ```python
@@ -101,8 +101,9 @@ moderator = agent(
     instructions="Merge the critiques into a prioritized list.",
 )
 
-panel = parallel(
-    *[critic_for(r) for r in roles],
+panel = swarm(
+    agents=[critic_for(r) for r in roles],
+    mode="parallel",
     combine=moderator,
 )
 
@@ -113,7 +114,11 @@ panel(read("proposal.md"))
 function can be a step:
 
 ```python
-reviews = parallel(security, style, perf, combine=judge)
+reviews = swarm(
+    agents=[security, style, perf],
+    mode="parallel",
+    combine=judge,
+)
 
 def fix(draft):
     fixer(
@@ -122,7 +127,7 @@ def fix(draft):
         review=reviews(draft),
     )
 
-ship = pipeline(drafter, fix)
+ship = swarm(agents=[drafter, fix], mode="pipeline")
 
 ship("Add rate limiting to the login endpoint.")
 ```
@@ -195,8 +200,7 @@ team = swarm(
 team("Compare the energy policies of France, Germany and Japan.")
 ```
 
-`distribute(researcher, lead=planner, ...)` is the shorthand for the same
-swarm. Without a `lead`, a default planner splits the task.
+Without a `lead`, a default planner splits the task.
 
 Every agent call shows up in the trace (`:trace on` in the REPL, or the
 playground's Trace tab), so you can see who called whom and with what.
@@ -319,23 +323,23 @@ it is assigned to.
 
 ### Swarms
 
-Swarms combine agents:
+Swarms combine agents. Build one from settings, like an agent, and pick a
+`mode`:
 
 ```python
-pipeline(drafter, reviewer)          # each output feeds the next agent
-parallel(security, style, perf)      # all run at once on the same input
-distribute(researcher, max_agents=5, max_concurrency=2, combine=writer)
-                                     # splits the input into subtasks, runs
-                                     # them two at a time, then combines
-```
+# each output feeds the next agent
+swarm(agents=[drafter, reviewer], mode="pipeline")
 
-Or build one from settings, like an agent:
+# all run at once on the same input
+swarm(agents=[security, style, perf], mode="parallel", combine=summarizer)
 
-```python
-review = swarm(
-    agents=[security, style, perf],
-    mode="parallel",
-    combine=summarizer,
+# splits the input into subtasks, runs them two at a time, then combines
+swarm(
+    agents=[researcher],
+    mode="distribute",
+    max_agents=5,
+    max_concurrency=2,
+    combine=writer,
 )
 ```
 

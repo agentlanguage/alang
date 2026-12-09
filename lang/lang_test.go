@@ -199,10 +199,10 @@ fixed = agent(name="explicit")
 alias = writer
 fast = writer.copy(model="m2")
 studio = swarm(agents=[writer, critic], mode="parallel")
-chain = pipeline(writer, critic)
+chain = swarm(agents=[writer, critic], mode="pipeline")
 
 [writer.name, writer.description, writer.model, writer.effort, critic.name, critic.instructions,
- fixed.name, alias.name, fast.name, studio.name, chain.name, parallel(writer, critic).name,
+ fixed.name, alias.name, fast.name, studio.name, chain.name, swarm(agents=[writer, critic], mode="parallel").name,
  agent().name]
 `)
 	want := `["writer", "Writes haiku.", "m1", "low", "critic", "harsh", "explicit", "writer", "fast", "studio", "chain", "parallel", "agent"]`
@@ -336,8 +336,8 @@ a = agent(instructions="A")
 b = agent(instructions="B")
 boss = agent(instructions="boss", tools=[a, b])
 chain = swarm(agents=[a, b], mode="pipeline")
-both = parallel(a, b)
-merged = parallel(a, b, combine=lambda r: join(values(r), " | "))
+both = swarm(agents=[a, b], mode="parallel")
+merged = swarm(agents=[a, b], mode="parallel", combine=lambda r: join(values(r), " | "))
 `)
 	if v := eval(t, in, `chain("x")`); v != "[B] [A] x (turn 1) (turn 1)" {
 		t.Errorf("pipeline: %v", v)
@@ -366,11 +366,11 @@ func TestDistribute(t *testing.T) {
 w = agent(instructions="W")
 v = agent(instructions="V", description="Checks facts.")
 planner = agent(instructions="plan")
-one = distribute(w, lead=planner, max_agents=2)
-two = distribute(w, v, lead=planner, combine=lambda rs: join([r.agent + ":" + r.output for r in rs], " | "))
-split = distribute(w, lead=lambda s: s.split(","), max_concurrency=1)
-auto = distribute(w)
-digest = distribute(w, lead=lambda s: s.split(","), combine=agent(instructions="S"))
+one = swarm(agents=[w], mode="distribute", lead=planner, max_agents=2)
+two = swarm(agents=[w, v], mode="distribute", lead=planner, combine=lambda rs: join([r.agent + ":" + r.output for r in rs], " | "))
+split = swarm(agents=[w], mode="distribute", lead=lambda s: s.split(","), max_concurrency=1)
+auto = swarm(agents=[w], mode="distribute")
+digest = swarm(agents=[w], mode="distribute", lead=lambda s: s.split(","), combine=agent(instructions="S"))
 `)
 	got := eval(t, in, `one("""Research.
 call assign {"task": "part 1"}
@@ -415,13 +415,14 @@ call assign {"task": "check", "agent": "v"}""")`)
 	}
 
 	for src, msg := range map[string]string{
-		`distribute(w, max_agents=0)`:                                "max_agents must be at least 1",
-		`parallel(w, max_agents=2)`:                                  "only applies to distribute",
-		`distribute(w, summarizer=w)`:                                "summarizer is now combine",
-		`pipeline(w, combine=w)`:                                     "combine only applies to parallel and distribute",
-		`distribute(w, combine=1)`:                                   "combine must be an agent or a function",
-		`pipeline(w, max_concurrency=2)`:                             "only applies to parallel and distribute",
-		`distribute(w, lead=lambda s: [1, 2, 3], max_agents=2)("x")`: "max_agents is 2",
+		`swarm(agents=[w], mode="distribute", max_agents=0)`:                                "max_agents must be at least 1",
+		`swarm(agents=[w], mode="parallel", max_agents=2)`:                                  "only applies to distribute",
+		`swarm(agents=[w], mode="distribute", summarizer=w)`:                                "summarizer is now combine",
+		`swarm(agents=[w], mode="pipeline", combine=w)`:                                     "combine only applies to parallel and distribute",
+		`swarm(agents=[w], mode="distribute", combine=1)`:                                   "combine must be an agent or a function",
+		`swarm(agents=[w], mode="pipeline", max_concurrency=2)`:                             "only applies to parallel and distribute",
+		`swarm(agents=[w], mode="distribute", lead=lambda s: [1, 2, 3], max_agents=2)("x")`: "max_agents is 2",
+		`pipeline(w)`: "pipeline",
 	} {
 		_, err := in.Eval(context.Background(), src)
 		if err == nil || !strings.Contains(err.Error(), msg) {
@@ -446,7 +447,7 @@ func TestMaxConcurrency(t *testing.T) {
 	}))
 	eval(t, in, `
 w = agent()
-split = distribute(w, lead=lambda s: s.split(","), max_concurrency=2)
+split = swarm(agents=[w], mode="distribute", lead=lambda s: s.split(","), max_concurrency=2)
 `)
 	if v := eval(t, in, `len(split("a,b,c,d,e,f"))`); v != int64(6) {
 		t.Errorf("results = %v", v)
