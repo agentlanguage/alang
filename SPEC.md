@@ -1,10 +1,10 @@
-# The alang Language Specification
+# The Alang Specification
 
-This document defines the alang language as implemented by this repository.
+This document defines the Alang language as implemented by this repository.
 The README gives a tutorial introduction. Where they disagree, this document
 and the implementation (`lang/`) are authoritative.
 
-alang is a small, dynamically typed, expression-oriented language with
+Alang is a small, dynamically typed, expression-oriented language with
 Python-like syntax. Values are immutable. Agents, swarms, tools, MCP servers
 and prompt templates are built into the language.
 
@@ -647,7 +647,7 @@ The schema is derived from the function as follows:
 
 ### 9.3 Calling tools
 
-When a model calls a tool, its JSON input is converted to alang values (an
+When a model calls a tool, its JSON input is converted to Alang values (an
 object becomes a dict, an array a list, numbers become int or float, and so
 on) and passed as keyword arguments. The result is converted back to text
 for the model:
@@ -777,11 +777,11 @@ Every tool has an effect:
 
 | Effect | Tools |
 |---|---|
-| none | tools written in alang (`@tool`, functions) that declare no effect, and agents and swarms used as tools |
+| none | tools written in Alang (`@tool`, functions) that declare no effect, and agents and swarms used as tools |
 | `read` | `fs` tools that read: `read_file`, `list_dir`, `find_files`, `grep`; MCP tools the server marks read-only (`readOnlyHint`) |
 | `edit` | `fs` tools that write (`write_file`, `edit_file`), `bash`, and other MCP tools |
 
-A tool written in alang can declare an effect with `@tool(effect=...)`,
+A tool written in Alang can declare an effect with `@tool(effect=...)`,
 for example a tool that sends email: `@tool(effect="edit")`.
 
 The agent's `permissions` decide which calls need approval:

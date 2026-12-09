@@ -1,4 +1,4 @@
-# <img src="playground/logo.svg" alt="" width="40" align="top"> alang
+# <img src="playground/logo.svg" alt="" width="40" align="top"> Alang
 
 A small language for coding agents, so that they can compose agentic
 execution. A coding agent writes the agents, their tools and how they work
@@ -6,7 +6,7 @@ together as a short program that is easy to read, check and run. It looks
 like Python, but it is functional. Values never change, and data flows
 through pipes. Agents, tools, prompt templates and MCP servers are built in.
 
-alang is functional but not pure. Functions are values (lambdas, closures,
+Alang is functional but not pure. Functions are values (lambdas, closures,
 `partial`), and there is no `while`, `break` or class; you use comprehensions,
 pipes and recursion instead. Side effects are not restricted, though: `print`,
 file and shell tools, and agent calls can happen anywhere, and a name can be
@@ -32,7 +32,7 @@ editor("Rewrite the text in under 20 words.", text=draft)
 
 ## Try it in your browser
 
-The [playground](https://agentlanguage.github.io/alang/) runs alang in your
+The [playground](https://agentlanguage.github.io/alang/) runs Alang in your
 browser, with lessons that walk through the language and a trace that shows
 what each agent does. It works offline with a demo model, or with your own
 API key.
@@ -267,7 +267,7 @@ def refine(draft, rounds=3):
     )
     return refine(revised, rounds - 1)
 
-refine(writer("Write a launch announcement for alang."))
+refine(writer("Write a launch announcement for Alang."))
 ```
 
 **Hedge across providers.** Ask two models and keep whichever answers first,
@@ -316,7 +316,7 @@ This is a quick tour. See [SPEC.md](SPEC.md) for the full specification.
 
 ### Basics
 
-If you know Python, you can read alang. The differences that matter:
+If you know Python, you can read Alang. The differences that matter:
 
 ```python
 def classify(n):
@@ -513,7 +513,7 @@ myapp/
 A program is a folder. `alang myapp` (or
 `alang myapp/main.al`) runs every `.al` file in it as one unit, so a name
 defined in one file can be used in any other, whatever the file order, with
-no imports. alang parses every file first, then runs top-level statements in
+no imports. Alang parses every file first, then runs top-level statements in
 dependency order. There are no namespaces, and subfolders are not loaded.
 
 A library is a folder of definitions that other programs share. `load`
@@ -667,10 +667,12 @@ You can't build yet:
 
 ## History
 
-alang started as a tool for teaching new programmers the basics of agentic
+Alang started as a tool for teaching new programmers the basics of agentic
 applications, such as agents, tools, prompts, and how agents work together.
 Along the way, a second goal emerged, which was improving the security of
 agentic systems with a minimal runtime that is easy to audit and trace.
+
+The language is called Alang. It is named after Alan Turing.
 
 ## License
 
