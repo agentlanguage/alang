@@ -3,7 +3,7 @@
 
 def fetch(name, secs=0.2):
     sleep(secs)
-    f"{name}: ok"
+    return f"{name}: ok"
 
 # fan out over data, fan in to a list (all three run at once: ~0.2s)
 services = ["db", "cache", "queue"]
@@ -61,6 +61,6 @@ def flaky():
     try:
         error("flaky")
     except:
-        "default"
+        return "default"
 
 print(await [spawn flaky(), spawn fetch("fine")])

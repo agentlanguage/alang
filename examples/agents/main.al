@@ -7,16 +7,16 @@ def word_count(text: str) -> int:
     Args:
         text: the text to count
     """
-    len(text.split())
+    return len(text.split())
 
 @tool
 def today() -> str:
     "Returns today's date."
-    now("2006-01-02")
+    return now("2006-01-02")
 
 # instructions can be a function; it's re-rendered on every run
 def editor_instructions(prompt):
-    f"""
+    return f"""
     You are a meticulous editor. Today is {now("Monday, January 2")}.
     {if len(prompt) > 2000}
     The text is long: focus on structure before style.

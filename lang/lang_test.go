@@ -84,31 +84,34 @@ func TestStatements(t *testing.T) {
 	eval(t, in, `
 def fact(n):
     """Factorial."""
-    1 if n <= 1 else n * fact(n - 1)
+    return 1 if n <= 1 else n * fact(n - 1)
 
 def classify(n):
     if n < 0:
         return "neg"
     elif n == 0:
         return "zero"
-    "pos"
+    return "pos"
 
 def swap(p):
     a, b = p
     return b, a
 
 def total(*xs, scale=1):
-    sum(xs) * scale
+    return sum(xs) * scale
+
+def shout(s):
+    print(s.upper(), end=";")
 
 compose = lambda f, g: lambda x: g(f(x))
 inc = lambda x: x + 1
 for i in range(3):
     print(i, classify(i - 1), end=";")
 print()
-print(fact(10), swap([1, 2]), total(1, 2, 3, scale=2), compose(inc, inc)(0))
+print(fact(10), swap([1, 2]), total(1, 2, 3, scale=2), compose(inc, inc)(0), shout("x"))
 print(fact.doc)
 `)
-	want := "0 neg;1 zero;2 pos;\n3628800 [2, 1] 12 2\nFactorial.\n"
+	want := "0 neg;1 zero;2 pos;\nX;3628800 [2, 1] 12 2 None\nFactorial.\n"
 	if out.String() != want {
 		t.Errorf("got %q, want %q", out.String(), want)
 	}
@@ -120,7 +123,9 @@ func TestErrors(t *testing.T) {
 		{"undefined", `name "undefined" is not defined`},
 		{"1 + 'a'", "line 1:"},
 		{"return 1", "outside function"},
-		{"def f(a): a\nf()", "missing"},
+		{"def f(a): return a\nf()", "missing"},
+		{"def f(a):\n    a + 1", "function f ends with a value that is thrown away; use return"},
+		{"def f(a):\n    if a:\n        return 1\n    else:\n        2", "use return"},
 		{"[1][5]", "out of range"},
 		{"def f():\nreturn 1", "indented block"},
 		{"assert(1 == 2, 'math')", "assertion failed: math"},
@@ -172,7 +177,7 @@ def search(query: str, limit: int | None = 5, tags: list[str] = []) -> str | Non
         query: what to look for
         limit: max results
     """
-    f"{query}:{limit}"
+    return f"{query}:{limit}"
 `)
 	v, _ := in.Globals.Get("search")
 	tool := v.(*Tool)
@@ -266,10 +271,10 @@ func TestAgents(t *testing.T) {
 @tool
 def add(a: int, b: int) -> int:
     "Adds two numbers."
-    a + b
+    return a + b
 
 def persona(prompt):
-    f"You are terse. Task length: {len(prompt)}"
+    return f"You are terse. Task length: {len(prompt)}"
 
 calc = agent(
     description="Does arithmetic.",
@@ -521,17 +526,20 @@ func TestExamplesParse(t *testing.T) {
 
 func TestTryExcept(t *testing.T) {
 	tests := []struct{ src, want string }{
-		{"try:\n    1 + 1\nexcept:\n    0", "2"},
-		{"try:\n    error('boom', 42)\nexcept e:\n    'caught ' + e", `"caught boom 42"`},
-		{"try: 1 / 0\nexcept: 'fallback'", `"fallback"`},
-		{"try:\n    parse_json('{')\n\nexcept:\n    {}", "{}"},
+		{"try:\n    r = 1 + 1\nexcept:\n    r = 0\nr", "2"},
+		{"try:\n    error('boom', 42)\nexcept e:\n    r = 'caught ' + e\nr", `"caught boom 42"`},
+		{"try: r = 1 / 0\nexcept: r = 'fallback'\nr", `"fallback"`},
+		{"try:\n    r = parse_json('{')\n\nexcept:\n    r = {}\nr", "{}"},
 		{"try:\n    error('x')\nexcept e:\n    pass\ne", `"x"`},
+		// try and if are statements, not values
+		{"try:\n    1\nexcept:\n    2", "None"},
+		{"if True:\n    1", "None"},
 		// return is not an error
-		{"def f():\n    try:\n        return 1\n    except:\n        2\n    3\nf()", "1"},
+		{"def f():\n    try:\n        return 1\n    except:\n        return 2\n    return 3\nf()", "1"},
 		// errors raised in a handler reach the outer try
-		{"try:\n    try:\n        error('a')\n    except e:\n        error('wrapped', e)\nexcept e:\n    e", `"wrapped a"`},
+		{"try:\n    try:\n        error('a')\n    except e:\n        error('wrapped', e)\nexcept e:\n    r = e\nr", `"wrapped a"`},
 		// errors inside called functions are caught too
-		{"def f(n):\n    n / 0\ntry:\n    f(1)\nexcept e:\n    'zero' in e", "True"},
+		{"def f(n):\n    return n / 0\ntry:\n    f(1)\nexcept e:\n    r = 'zero' in e\nr", "True"},
 	}
 	for _, tt := range tests {
 		v, err := New(nil).Eval(context.Background(), tt.src)
@@ -579,11 +587,11 @@ func TestLoad(t *testing.T) {
 	// a.al uses names from b.al and c.al at load time: like a Go package,
 	// file order doesn't matter
 	write("lib/a.al", "team = [editor, critic]\nreport = summary()\nlog = log_line('a')\n")
-	write("lib/b.al", "editor = 'editor'\ndef summary():\n    f'{len(team)} members, limit {LIMIT}'\nlog2 = log_line('b')\n")
-	write("lib/c.al", "critic = 'critic'\nLIMIT = 3\ndef log_line(s):\n    s + '!'\n")
+	write("lib/b.al", "editor = 'editor'\ndef summary():\n    return f'{len(team)} members, limit {LIMIT}'\nlog2 = log_line('b')\n")
+	write("lib/c.al", "critic = 'critic'\nLIMIT = 3\ndef log_line(s):\n    return s + '!'\n")
 	// mutual recursion across files
-	write("lib/d.al", "def is_even(n):\n    True if n == 0 else is_odd(n - 1)\n")
-	write("lib/e.al", "def is_odd(n):\n    False if n == 0 else is_even(n - 1)\n")
+	write("lib/d.al", "def is_even(n):\n    return True if n == 0 else is_odd(n - 1)\n")
+	write("lib/e.al", "def is_odd(n):\n    return False if n == 0 else is_even(n - 1)\n")
 	write("lib/notes.txt", "not alang (\n")
 	write("lib/sub/c.al", "error('subfolders are not loaded')\n")
 	write("single.al", "greeting = 'hi'\n")
@@ -644,12 +652,12 @@ func TestInitOrder(t *testing.T) {
 		"main.al": `
 def load_user(raw):
     try:
-        parse_json(raw)
+        return parse_json(raw)
     except e:
         error("bad:", e)
 
 def show(xs):
-    [x * 2 for x in xs]
+    return [x * 2 for x in xs]
 
 print("first", load_user("{}"), show([1]))
 try:
@@ -688,7 +696,7 @@ func TestRun(t *testing.T) {
 	for name, src := range map[string]string{
 		// main.al uses helpers.al without loading it
 		"main.al":    "print(greet('ada'))\n",
-		"helpers.al": "def greet(n):\n    f'hi {n}, from {NAME}'\nNAME = 'helpers'\n",
+		"helpers.al": "def greet(n):\n    return f'hi {n}, from {NAME}'\nNAME = 'helpers'\n",
 		// loading the program's own folder again is harmless
 		"z.al":     "load(" + strconv.Quote(dir) + ")\n",
 		"notes.md": "not code\n",

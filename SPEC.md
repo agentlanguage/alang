@@ -359,33 +359,30 @@ builtins  ←  globals  ←  function scope  ←  nested function scope ...
 
 Reading an unbound name is an error: `name 'x' is not defined`.
 
-### 5.2 Every block has a value
+### 5.2 Return values
 
-Statements produce values:
-
-* An expression statement's value is the expression's value.
-* `if` evaluates to the value of the branch it takes, or `None` when no branch
-  is taken.
-* `try` evaluates to the value of its `try` block, or of its `except` block
-  if the `try` block failed (§14).
-* Assignment, `def`, `for` and `pass` evaluate to `None`.
-* A block's value is the value of its last statement.
-
-A function returns the value of `return`, or else the value of its body's
-last statement:
+Statements, including `if`, `for` and `try`, have no value. A function
+returns a value only through `return`; a function that ends without one
+returns `None`:
 
 ```python
 def sign(n):
     if n < 0:
         return -1
-    1 if n > 0 else 0
+    return 1 if n > 0 else 0
 ```
 
 `return` with no value returns `None`. `return a, b` returns a list. Using
 `return` outside a function is an error.
 
-The value of a program is the value of its last statement. The REPL prints
-it unless it is `None`.
+A function body that ends in an expression whose value would be thrown
+away, such as `n * 2` or a string, is a syntax error: write `return n * 2`.
+This also applies to the last statement of each branch of a final `if` or
+`try`. A call, pipe or `spawn` may end a body, since it can be run for its
+effects; its value is discarded.
+
+If the last statement of a program is an expression, the REPL and the
+playground show its value unless it is `None`.
 
 ### 5.3 Evaluation order
 
@@ -535,8 +532,7 @@ def name(a, b: int, c: str = "x", *rest) -> str:
   taken as the parameter's description.
 * **The return annotation** after `->` is parsed and ignored.
 * **The docstring** is the first statement of the body, when it is a string
-  literal and the body has more than one statement. It becomes `f.doc`. A
-  body that is only a string returns that string.
+  literal. It becomes `f.doc`.
 * **Decorators** are applied bottom-up: `@d1 @d2 def f` binds
   `f = d1(d2(f))`.
 
@@ -985,17 +981,17 @@ the program unless a `try` statement catches it.
 ```python
 def load_config(text):
     try:
-        parse_json(text)
+        return parse_json(text)
     except e:
         print("bad config:", e)
-        {}
+        return {}
 ```
 
-* `try` runs its block. If the block finishes, the statement's value is the
-  block's value and the `except` block is skipped.
+* `try` runs its block. If the block finishes, the `except` block is
+  skipped.
 * If an error is raised anywhere in the block, including inside functions,
   agents and tasks it calls, the rest of the block is skipped and the `except`
-  block runs. Its value becomes the statement's value.
+  block runs.
 * `except name:` binds the error message (a string, without the position) to
   `name` in the current scope. A bare `except:` binds nothing.
 * An error raised in the `except` block propagates as usual. To add context

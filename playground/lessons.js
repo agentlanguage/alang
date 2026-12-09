@@ -50,16 +50,16 @@ print(a + b, 7 // 2, 7 % 2, 2 ** 10)
     chapter: "Basics",
     title: "Functions",
     text: `
-\`def\` defines a function. There is usually no need for \`return\`: a
-block's last value is its result.
+\`def\` defines a function, and \`return\` gives back its result. A
+function that ends without \`return\` returns \`None\`.
 
 \`lambda\` writes a small function inline. Parameters can have defaults,
 and calls can pass arguments by name.`,
     code: `def area(w, h=1.0):
-    w * h
+    return w * h
 
 def greet(name, punctuation="!"):
-    f"Hello, {name}{punctuation}"
+    return f"Hello, {name}{punctuation}"
 
 double = lambda n: n * 2
 
@@ -72,17 +72,16 @@ double(21)
     chapter: "Basics",
     title: "Branches",
     text: `
-\`if\`, \`elif\` and \`else\` choose a branch, and the branch that runs is
-the result. That makes \`if\` usable as a value.
+\`if\`, \`elif\` and \`else\` choose which block runs.
 
 For short choices, write \`A if condition else B\` on one line.`,
     code: `def classify(n):
     if n < 0:
-        "negative"
+        return "negative"
     elif n == 0:
-        "zero"
+        return "zero"
     else:
-        "positive"
+        return "positive"
 
 print(classify(-5), classify(0), classify(7))
 
@@ -109,9 +108,8 @@ print(squares)
 
 def countdown(n):
     if n == 0:
-        ["liftoff"]
-    else:
-        [n] + countdown(n - 1)
+        return ["liftoff"]
+    return [n] + countdown(n - 1)
 
 countdown(3)
 `,
@@ -170,30 +168,29 @@ print(report)
 caught.
 
 \`try\`/\`except\` catches errors. If the \`try\` block fails, the \`except\`
-block runs instead, and \`except e:\` names the error message. Like \`if\`, a
-\`try\` evaluates to the block that ran, so it can be a function's result.
+block runs instead, and \`except e:\` names the error message.
 
 Delete the \`try:\` and \`except\` lines at the bottom, and unindent
 \`parse_json\`, to see an error stop the program.`,
     code: `def safe_divide(a, b):
     if b == 0:
         error("cannot divide", a, "by zero")
-    a / b
+    return a / b
 
 def divide_or_zero(a, b):
     try:
-        safe_divide(a, b)
+        return safe_divide(a, b)
     except e:
         print("caught:", e)
-        0
+        return 0
 
 print(divide_or_zero(10, 2))
 print(divide_or_zero(1, 0))
 
 try:
     parse_json("{not json")
-except:
-    "fallback value"
+except e:
+    print("bad JSON:", e)
 `,
   },
   {
@@ -214,7 +211,7 @@ def add(a: int, b: int) -> int:
         a: the first number
         b: the second number
     """
-    a + b
+    return a + b
 
 print(add(2, 3))
 print(add.name, "-", add.description)
@@ -260,12 +257,12 @@ data without string formatting.`,
     code: `@tool
 def add(a: int, b: int) -> int:
     "Adds two numbers."
-    a + b
+    return a + b
 
 @tool
 def multiply(a: int, b: int) -> int:
     "Multiplies two numbers."
-    a * b
+    return a * b
 
 calc = agent(
     instructions="You do arithmetic using your tools only.",
@@ -500,7 +497,7 @@ The **Scratchpad** at the bottom of the lesson list is yours: write
 anything you like there.`,
     code: `# your program here
 def fib(n):
-    n if n < 2 else fib(n - 1) + fib(n - 2)
+    return n if n < 2 else fib(n - 1) + fib(n - 2)
 
 [fib(n) for n in range(15)]
 `,

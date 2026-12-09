@@ -285,11 +285,45 @@ func (p *parser) def() *Def {
 	body := p.block()
 	d := &Def{Pos: t.Pos, Name: name, Params: params, Body: body}
 	d.Doc, d.Body = docstring(body)
+	if pos, ok := discardedValue(d.Body); ok {
+		panic(parseErr{errorf(pos, "function %s ends with a value that is thrown away; use return", name)})
+	}
 	return d
 }
 
+// discardedValue finds an expression statement at the end of a function
+// body (or at the end of a branch of a final if or try) whose value would
+// be thrown away, such as `x + 1`. Functions return only through return.
+// Calls, pipes and spawns are allowed, since they may be run for their
+// effects.
+func discardedValue(body []Stmt) (Pos, bool) {
+	if len(body) == 0 {
+		return Pos{}, false
+	}
+	switch s := body[len(body)-1].(type) {
+	case *ExprStmt:
+		switch s.X.(type) {
+		case *Call, *Pipe, *Spawn:
+			return Pos{}, false
+		}
+		return s.Pos, true
+	case *IfStmt:
+		for _, b := range s.Blocks {
+			if pos, ok := discardedValue(b); ok {
+				return pos, true
+			}
+		}
+	case *TryStmt:
+		if pos, ok := discardedValue(s.Body); ok {
+			return pos, true
+		}
+		return discardedValue(s.Handler)
+	}
+	return Pos{}, false
+}
+
 func docstring(body []Stmt) (string, []Stmt) {
-	if len(body) > 1 {
+	if len(body) > 0 {
 		if es, ok := body[0].(*ExprStmt); ok {
 			if lit, ok := es.X.(*Lit); ok {
 				if s, ok := lit.Value.(string); ok {

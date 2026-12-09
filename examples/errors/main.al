@@ -1,8 +1,7 @@
 # Error handling. Runs without an API key; swap the fake calls for agents
 # and the shape stays the same.
 
-# error() raises an error; try/except catches it. Like if, a try evaluates
-# to the branch it takes, so it can be the value of a function.
+# error() raises an error; try/except catches it.
 def parse_age(text):
     try:
         age = int(text)
@@ -10,7 +9,7 @@ def parse_age(text):
         error("not a number:", repr(text))
     if age < 0:
         error("age can't be negative:", age)
-    age
+    return age
 
 for text in ["42", "abc", "-1"]:
     try:
@@ -24,7 +23,7 @@ def load_user(raw):
         user = parse_json(raw)
     except e:
         error("load_user: bad JSON:", e)
-    {"name": user.name, "age": parse_age(str(user.age))}
+    return {"name": user.name, "age": parse_age(str(user.age))}
 
 print(load_user('{"name": "Ada", "age": 36}'))
 try:
@@ -37,18 +36,18 @@ except e:
 # number here only so the fake call can fail twice and then succeed.
 def retry(f, times=3, attempt=1):
     try:
-        f(attempt)
+        return f(attempt)
     except e:
         if attempt >= times:
             error(f"gave up after {times} attempts: {e}")
         print(f"attempt {attempt} failed ({e}); retrying")
         sleep(0.05 * attempt)
-        retry(f, times, attempt + 1)
+        return retry(f, times, attempt + 1)
 
 def flaky_call(attempt):
     if attempt < 3:
         error("rate limited")
-    f"ok on attempt {attempt}"
+    return f"ok on attempt {attempt}"
 
 print(retry(flaky_call))
 
@@ -63,15 +62,15 @@ def first_success(options, failures=[]):
     if not options:
         error("everything failed:", join(failures, "; "))
     try:
-        options[0]()
+        return options[0]()
     except e:
-        first_success(options[1:], failures + [e])
+        return first_success(options[1:], failures + [e])
 
 def primary():
     error("primary is down")
 
 def backup():
-    "answer from the backup"
+    return "answer from the backup"
 
 print(first_success([primary, backup]))
 
@@ -80,7 +79,7 @@ print(first_success([primary, backup]))
 def ask_json(ask, prompt, tries=2):
     reply = ask(prompt)
     try:
-        parse_json(reply)
+        return parse_json(reply)
     except e:
         if tries <= 1:
             error("no valid JSON after retrying:", e)
@@ -89,12 +88,11 @@ def ask_json(ask, prompt, tries=2):
 
             Your reply was not valid JSON ({e}). Reply with JSON only.
             """
-        ask_json(ask, retry_prompt, tries - 1)
+        return ask_json(ask, retry_prompt, tries - 1)
 
 def fake_model(prompt):
     if "not valid JSON" in prompt:
-        '{"sentiment": "positive"}'
-    else:
-        "Sure! {sentiment: positive}"
+        return '{"sentiment": "positive"}'
+    return "Sure! {sentiment: positive}"
 
 print(ask_json(fake_model, "Classify the sentiment of: I love it").sentiment)

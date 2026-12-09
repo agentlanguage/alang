@@ -113,8 +113,9 @@ func (in *Interp) addCloser(c io.Closer) {
 	in.mu.Unlock()
 }
 
-// Eval parses and runs src in the global scope and returns the value of
-// the last statement.
+// Eval parses and runs src in the global scope. If the last statement is
+// an expression, Eval returns its value, for the REPL and playground to
+// show; otherwise it returns None.
 func (in *Interp) Eval(ctx context.Context, src string) (Value, error) {
 	prog, err := Parse(src)
 	if err != nil {
@@ -186,11 +187,13 @@ func (in *Interp) exec(ctx context.Context, env *Env, s Stmt) (Value, error) {
 				return nil, err
 			}
 			if truthy(cv) {
-				return in.execBlock(ctx, env, s.Blocks[i])
+				_, err := in.execBlock(ctx, env, s.Blocks[i])
+				return nil, err
 			}
 		}
 		if len(s.Blocks) > len(s.Conds) {
-			return in.execBlock(ctx, env, s.Blocks[len(s.Conds)])
+			_, err := in.execBlock(ctx, env, s.Blocks[len(s.Conds)])
+			return nil, err
 		}
 		return nil, nil
 	case *ForStmt:
@@ -215,14 +218,15 @@ func (in *Interp) exec(ctx context.Context, env *Env, s Stmt) (Value, error) {
 		}
 		return nil, nil
 	case *TryStmt:
-		v, err := in.execBlock(ctx, env, s.Body)
+		_, err := in.execBlock(ctx, env, s.Body)
 		if err == nil || !catchable(ctx, err) {
-			return v, err
+			return nil, err
 		}
 		if s.Name != "" {
 			env.Set(s.Name, Message(err))
 		}
-		return in.execBlock(ctx, env, s.Handler)
+		_, err = in.execBlock(ctx, env, s.Handler)
+		return nil, err
 	case *Def:
 		var v Value
 		fn, err := in.makeFunction(ctx, env, s.Name, s.Params, s.Body, nil, s.Doc)
@@ -662,12 +666,13 @@ func (f *Function) Call(ctx context.Context, args []Value, kw *Dict) (Value, err
 	if f.Expr != nil {
 		return f.in.eval(ctx, scope, f.Expr)
 	}
-	v, err := f.in.execBlock(ctx, scope, f.Body)
+	// a function's value comes only from return; falling off the end is None
+	_, err := f.in.execBlock(ctx, scope, f.Body)
 	var ret *returnSignal
 	if errors.As(err, &ret) {
 		return ret.value, nil
 	}
-	return v, err
+	return nil, err
 }
 
 func bindParams(name string, params []Param, defaults []Value, scope *Env, args []Value, kw *Dict) error {

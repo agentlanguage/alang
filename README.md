@@ -19,7 +19,7 @@ rebound to a new value.
 @tool
 def word_count(text: str) -> int:
     "Counts the words in a text."
-    len(text.split())
+    return len(text.split())
 
 editor = agent(
     description="Tightens prose.",
@@ -91,7 +91,7 @@ critiques:
 
 ```python
 def critic_for(role):
-    agent(
+    return agent(
         name=role,
         instructions=f"You are a {role}. Critique the proposal in three bullets.",
     )
@@ -121,7 +121,7 @@ reviews = swarm(
 )
 
 def fix(draft):
-    fixer(
+    return fixer(
         "Apply the review.",
         draft=draft,
         review=reviews(draft),
@@ -160,7 +160,7 @@ def refine(draft, rounds=3):
         draft=draft,
         feedback=verdict,
     )
-    refine(revised, rounds - 1)
+    return refine(revised, rounds - 1)
 
 refine(writer("Write a launch announcement for alang."))
 ```
@@ -174,9 +174,9 @@ claude = spawn analyst(q)
 gemini = spawn analyst.copy(model="gemini-4-neon")(q)
 
 try:
-    race(claude, gemini)
+    print(race(claude, gemini))
 except e:
-    f"both models failed: {e}"
+    print("both models failed:", e)
 ```
 
 **Plan, fan out, combine.** A `distribute` swarm has a lead agent split
@@ -216,18 +216,17 @@ If you know Python, you can read alang. The differences that matter:
 ```python
 def classify(n):
     if n < 0:
-        "negative"
-    else:
-        "positive"                   # the block that runs is the result
+        return "negative"
+    return "positive"                # functions need return; otherwise None
 
 config = base | {"retries": 3}       # build new values; nothing changes in place
 total = [1, 2, 3] |> map(lambda n: n * 2) |> sum    # x |> f(a) means f(x, a)
 
 def load(text):
     try:
-        parse_json(text)
+        return parse_json(text)
     except e:                        # e is the error message
-        {}
+        return {}
 ```
 
 There is no `while`, `break` or class: use `for`, comprehensions and
@@ -241,7 +240,7 @@ agent's context from data:
 
 ```python
 def support_instructions(customer):
-    f"""
+    return f"""
     You are a support agent for Acme. Be brief and friendly.
 
     Customer: {customer.name}, {customer.plan} plan

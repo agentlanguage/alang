@@ -42,7 +42,7 @@ report = f"""
 # functions, lambdas, spreads, merge, pipe
 def area(w: float, h: float = 1.0) -> float:
     """Computes an area."""
-    w * h
+    return w * h
 
 def classify(n):
     if n < 0:
@@ -51,11 +51,11 @@ def classify(n):
         return "zero"
     else:
         pass
-    "positive"
+    return "positive"
 
 def load(text):
     try:
-        parse_json(text)
+        return parse_json(text)
     except e:
         error("bad config:", e)
 
@@ -70,11 +70,11 @@ lo, hi = min(squares), max(squares)
 @tool
 def word_count(text: str) -> int:
     "Counts the words in a text."
-    len(text.split())
+    return len(text.split())
 
 @tool("Searches the knowledge base.")
 def search(query: str, limit: int = 5) -> list:
-    [f"{query} result {i}" for i in range(limit)]
+    return [f"{query} result {i}" for i in range(limit)]
 
 # agents, swarms, MCP
 writer = agent(

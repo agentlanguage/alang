@@ -93,7 +93,7 @@ await fs`)
 	// inside functions too
 	v = eval(t, in, `
 def fan(xs):
-    await [spawn work(x + 1) for x in xs]
+    return await [spawn work(x + 1) for x in xs]
 fan([1, 2, 3])`)
 	if Repr(v) != "[2, 3, 4]" {
 		t.Errorf("got %s", Repr(v))
@@ -117,7 +117,7 @@ func TestAwaitErrorsCancelSiblings(t *testing.T) {
 	waitFor(t, func() bool { return cancelled.Load() == 3 })
 
 	// try/except composes with spawn: failures become values
-	v := eval(t, in, "def safe(x):\n    try:\n        work(x)\n    except:\n        'fallback'\nawait [spawn safe(\"boom\"), spawn work(\"ok\")]")
+	v := eval(t, in, "def safe(x):\n    try:\n        return work(x)\n    except:\n        return 'fallback'\nawait [spawn safe(\"boom\"), spawn work(\"ok\")]")
 	if Repr(v) != `["fallback", "ok"]` {
 		t.Errorf("got %s", Repr(v))
 	}
