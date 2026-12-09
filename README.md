@@ -413,6 +413,63 @@ Run `alang blog` from the folder that holds both: `load` paths are
 relative to where you run `alang`, not to the file that calls it. See
 SPEC §5.4.
 
+### Builtins
+
+| Builtin | Description |
+|---|---|
+| `print(*xs, sep=" ", end="\n")` | Writes values to stdout |
+| `repr(x)` | The repr form of a value |
+| `str(x)` | The display form of a value |
+| `int(x)`, `float(x)`, `bool(x)` | Converts a value |
+| `type(x)` | The type name of a value |
+| `len(x)` | Length of a string, list or dict |
+| `list(x)` | A list from an iterable |
+| `dict(...)` | A dict from a dict, `[k, v]` pairs or keywords |
+| `range([start,] stop[, step])` | A list of ints |
+| `map(xs, f)` | Applies `f` to each element |
+| `filter(xs, f)` | The elements for which `f` is true |
+| `reduce(xs, f[, init])` | Folds a list from the left |
+| `pmap(xs, f, limit=0)` | Parallel map, at most `limit` at once |
+| `sum(xs[, start])` | Sum of numbers |
+| `min(...)`, `max(...)` | Smallest or largest, with optional `key=` |
+| `sorted(xs, key=None, reverse=False)` | A sorted list |
+| `reversed(xs)` | A reversed list or string |
+| `enumerate(xs, start=0)` | `[i, x]` pairs |
+| `zip(*xss)` | Lists of corresponding elements |
+| `any(xs)`, `all(xs)` | Whether any or all elements are true |
+| `flatten(xss)` | Concatenates nested lists one level deep |
+| `join(xs, sep="")` | Joins values into a string |
+| `split(s[, sep])` | Splits a string on `sep` or whitespace |
+| `partial(f, *args, **kw)` | A function with some arguments bound |
+| `keys(d)`, `values(d)`, `items(d)` | A dict's keys, values or `[k, v]` pairs |
+| `get(c, k, default=None)` | A dict key or list index, or `default` |
+| `abs(x)` | Absolute value |
+| `round(x[, digits])` | Rounds a number |
+| `json(x, indent=0)` | Encodes a value as JSON |
+| `parse_json(s)` | Parses JSON, ignoring Markdown code fences |
+| `read(path)` | Reads a file |
+| `write(path, text)` | Writes a file |
+| `env(name[, default])` | An environment variable |
+| `now([layout])` | The current local time as a string |
+| `sleep(secs)` | Pauses |
+| `input([prompt])` | Reads a line from stdin |
+| `load(folder)` | Adds a folder's definitions to the program |
+| `error(*parts)` | Raises an error |
+| `assert(cond, msg="")` | Raises an error if `cond` is false |
+| `exit(code=0)` | Ends the program |
+| `tool(...)`, `@tool` | Makes a function a tool that models can call |
+| `agent(...)` | Creates an agent |
+| `swarm(...)` | Combines agents into a pipeline, parallel or distribute swarm |
+| `mcp(...)` | Connects to an MCP server |
+| `fs(root=".", write=False)` | File tools confined to a folder |
+| `bash` | A tool that runs shell commands |
+| `llm(prompt, instructions=..., model=...)` | A one-shot model completion |
+| `await(x, timeout=...)` | Waits for spawned tasks |
+| `race(t1, t2, ...)` | The first task to succeed; cancels the rest |
+| `as_completed(tasks)` | Task results in the order they finish |
+
+See SPEC §15 for details.
+
 ## Editor support
 
 There is a syntax-highlighting extension for VS Code and editors based on
