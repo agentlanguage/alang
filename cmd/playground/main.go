@@ -24,6 +24,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"regexp"
 	"strings"
 	"sync"
 	"syscall/js"
@@ -161,8 +162,12 @@ func (w writer) Write(p []byte) (int, error) {
 
 // demo is an offline stand-in for a model. It answers by describing what
 // it received, so programs show how data flows between agents. A line of
-// the form "call TOOL {json}" in the prompt makes it call that tool.
+// the form "call TOOL {json}" in the prompt makes it call that tool;
+// without such lines it picks tools itself (see delegate).
 type demo struct{}
+
+// toolCall is a "call TOOL {json}" line.
+type toolCall struct{ name, input string }
 
 func (demo) Run(ctx context.Context, req llm.Request) (*llm.Result, error) {
 	turns, _ := req.State.([]llm.Turn)
@@ -176,15 +181,7 @@ func (demo) Run(ctx context.Context, req llm.Request) (*llm.Result, error) {
 	}
 
 	var results []string
-	for _, line := range strings.Split(req.Prompt, "\n") {
-		rest, ok := strings.CutPrefix(strings.TrimSpace(line), "call ")
-		if !ok {
-			continue
-		}
-		name, input, _ := strings.Cut(rest, " ")
-		if input == "" {
-			input = "{}"
-		}
+	call := func(name, input string) (string, error) {
 		var tool *llm.Tool
 		for i := range req.Tools {
 			if req.Tools[i].Name == name {
@@ -193,18 +190,28 @@ func (demo) Run(ctx context.Context, req llm.Request) (*llm.Result, error) {
 		}
 		if tool == nil {
 			results = append(results, fmt.Sprintf("I have no tool named %s.", name))
-			continue
+			return "", nil
 		}
 		emit(req, llm.Event{Kind: llm.EventToolCall, Tool: name, Input: input})
 		out, err := tool.Run(ctx, json.RawMessage(input))
 		emit(req, llm.Event{Kind: llm.EventToolResult, Tool: name, Output: out, IsError: err != nil})
 		if err != nil {
 			if ctx.Err() != nil {
-				return nil, ctx.Err()
+				return "", ctx.Err()
 			}
 			out = "error: " + err.Error()
 		}
 		results = append(results, fmt.Sprintf("%s returned %s.", name, out))
+		return out, nil
+	}
+	if calls := explicitCalls(req.Prompt); calls != nil {
+		for _, c := range calls {
+			if _, err := call(c.name, c.input); err != nil {
+				return nil, err
+			}
+		}
+	} else if err := delegate(req, call); err != nil {
+		return nil, err
 	}
 
 	var b strings.Builder
@@ -221,6 +228,114 @@ func (demo) Run(ctx context.Context, req llm.Request) (*llm.Result, error) {
 	reply := b.String()
 	turns = append(turns, llm.Turn{Role: "assistant", Text: reply})
 	return &llm.Result{Text: reply, State: turns, Transcript: turns}, nil
+}
+
+// explicitCalls returns the "call TOOL {json}" lines in prompt.
+func explicitCalls(prompt string) []toolCall {
+	var calls []toolCall
+	for _, line := range strings.Split(prompt, "\n") {
+		rest, ok := strings.CutPrefix(strings.TrimSpace(line), "call ")
+		if !ok {
+			continue
+		}
+		name, input, _ := strings.Cut(rest, " ")
+		if input == "" {
+			input = "{}"
+		}
+		calls = append(calls, toolCall{name, input})
+	}
+	return calls
+}
+
+// delegate decides which tools to call when the prompt names none. It
+// gives the prompt to every agent it has as a tool, and as a distribute
+// planner assigns one subtask per "- " line of the task. Other tools are
+// called in order with the numbers in the prompt, each taking the previous
+// result first, so "(2 + 3) * 7" with add and multiply gives 35.
+func delegate(req llm.Request, call func(name, input string) (string, error)) error {
+	run := func(name string, args map[string]any) (string, error) {
+		input, _ := json.Marshal(args)
+		return call(name, string(input))
+	}
+	nums := number.FindAllString(req.Prompt, -1)
+	for _, t := range req.Tools {
+		props, _ := t.Schema["properties"].(map[string]any)
+		_, delegation := props["task"]
+		switch {
+		case t.Name == "assign" && delegation:
+			var agents []string
+			if a, ok := props["agent"].(map[string]any); ok {
+				agents, _ = a["enum"].([]string)
+			}
+			for i, task := range subtasks(req.Prompt) {
+				args := map[string]any{"task": task}
+				if len(agents) > 0 {
+					args["agent"] = agents[i%len(agents)]
+				}
+				if _, err := run(t.Name, args); err != nil {
+					return err
+				}
+			}
+		case delegation && len(props) == 1: // an agent or swarm
+			if _, err := run(t.Name, map[string]any{"task": req.Prompt}); err != nil {
+				return err
+			}
+		default:
+			required, _ := t.Schema["required"].([]string)
+			args := map[string]any{}
+			for _, name := range required {
+				prop, _ := props[name].(map[string]any)
+				switch prop["type"] {
+				case "integer", "number":
+					if len(nums) > 0 {
+						args[name] = json.Number(nums[0])
+						nums = nums[1:]
+					}
+				case "string":
+					args[name] = req.Prompt
+				}
+			}
+			if len(args) == 0 || len(args) != len(required) {
+				continue
+			}
+			out, err := run(t.Name, args)
+			if err != nil {
+				return err
+			}
+			if number.FindString(out) == out && out != "" {
+				nums = append([]string{out}, nums...)
+			}
+		}
+	}
+	return nil
+}
+
+var number = regexp.MustCompile(`-?\d+(\.\d+)?`)
+
+// subtasks splits the <task> section of a planner prompt: each "- " line
+// becomes a subtask, prefixed with the lines before the list.
+func subtasks(prompt string) []string {
+	task := prompt
+	if _, rest, ok := strings.Cut(prompt, "<task>"); ok {
+		task, _, _ = strings.Cut(rest, "</task>")
+	}
+	var intro, items []string
+	for _, line := range strings.Split(task, "\n") {
+		line = strings.TrimSpace(line)
+		if item, ok := strings.CutPrefix(line, "- "); ok {
+			items = append(items, item)
+		} else if line != "" && items == nil {
+			intro = append(intro, line)
+		}
+	}
+	if items == nil {
+		return []string{strings.TrimSpace(task)}
+	}
+	head := strings.TrimSuffix(strings.Join(intro, " "), ":")
+	for i, item := range items {
+		items[i] = strings.TrimSpace(head + " " + item)
+	}
+	return items
 }
 
 func emit(req llm.Request, e llm.Event) {

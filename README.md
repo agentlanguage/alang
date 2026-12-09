@@ -1,11 +1,13 @@
+<img src="playground/logo.svg" alt="alang logo: a black crow holding a |> twig" width="96" align="right">
+
 # alang
 
 A small language for building with AI agents. It looks like Python, but it is
 functional: values never change, every block produces a value, and data flows
 through pipes. Agents, tools, prompt templates and MCP servers are built in.
 
-> **Note:** alang is built for educational purposes, to explore what a
-> language for agents could look like. It is not meant for production use.
+> **Note:** alang is a minimal language for learning the basics of agentic
+> applications: agents, tools, prompts, and how agents work together.
 
 ```python
 @tool

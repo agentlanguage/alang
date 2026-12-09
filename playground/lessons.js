@@ -240,9 +240,8 @@ poet("autumn rain on a tin roof")
 Give an agent tools and the model decides when to call them. Each call
 shows up in the **Trace**.
 
-The demo model calls a tool when the prompt has a line like
-\`call add {"a": 2, "b": 3}\`. A real model reads the request and picks
-tools on its own.
+A real model reads the request and picks tools on its own. The demo
+model just calls each tool in turn with the numbers in the prompt.
 
 Keyword arguments become tagged sections of the prompt, so you can pass
 data without string formatting.`,
@@ -261,9 +260,7 @@ calc = agent(
     tools=[add, multiply],
 )
 
-calc("""What is (2 + 3) * 7? Use your tools.
-call add {"a": 2, "b": 3}
-call multiply {"a": 5, "b": 7}""")
+calc("What is (2 + 3) * 7? Use your tools.")
 `,
   },
   {
@@ -355,8 +352,8 @@ An agent can be a tool of another agent. Give a lead agent helpers in
 the final answer.
 
 In the **Trace**, the lead's bar spans the whole run, and each helper
-runs inside it. The demo model delegates when it sees a
-\`call NAME {"task": ...}\` line; a real model decides on its own.
+runs inside it. The demo model simply asks every helper; a real model
+decides whom to ask.
 
 Give helpers a \`description\`: it tells the lead what each one is for.`,
     code: `writer = agent(
@@ -372,9 +369,7 @@ agency = agent(
     tools=[writer, critic],
 )
 
-agency("""Write a slogan for a bakery.
-call writer {"task": "a slogan for a bakery"}
-call critic {"task": "critique: Fresh bread, every morning"}""")
+agency("Write a slogan for a bakery.")
 `,
   },
   {
@@ -390,15 +385,15 @@ each to a worker. A planner decides the split: pass your own agent as
 
 The result is a list with the \`agent\`, \`task\` and \`output\` of every
 subtask, or pass \`combine=\` to merge them. In the **Trace**, at most two
-researchers run at once. The demo model plans with
-\`call assign {"task": ...}\` lines; a real model decides on its own.`,
+researchers run at once. The demo model makes one subtask per list item;
+a real model decides how to split the task.`,
     code: `researcher = agent(instructions="Research the question. Be brief.")
 
 team = distribute(researcher, max_agents=4, max_concurrency=2)
-results = team("""Compare how three cities handle bikes.
-call assign {"task": "bike lanes in Amsterdam"}
-call assign {"task": "bike lanes in Copenhagen"}
-call assign {"task": "bike lanes in Paris"}""")
+results = team("""Research bike lanes in:
+- Amsterdam
+- Copenhagen
+- Paris""")
 
 for r in results:
     print(r.task, "->", r.output)

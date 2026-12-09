@@ -374,6 +374,12 @@ func asInt(v Value, field string) (int64, error) {
 	return n, nil
 }
 
+// TODO: agent and swarm cancellation. Today a run stops only when its
+// context does, through a spawned future's .cancel(), race, await's
+// timeout, or a failing sibling in a parallel or distribute swarm. Add a
+// timeout setting for agents and swarms, decide what .chat() history keeps
+// when a turn is cancelled midway, and let a swarm cancel one member or
+// subtask without failing the whole run.
 func (a *Agent) Call(ctx context.Context, args []Value, kw *Dict) (Value, error) {
 	prompt, err := promptOf(args, kw)
 	if err != nil {
