@@ -395,9 +395,23 @@ A program is a folder. `alang myapp` (or
 `alang myapp/main.al`) runs every `.al` file in it as one unit, so a name
 defined in one file can be used in any other, whatever the file order, with
 no imports. alang parses every file first, then runs top-level statements in
-dependency order. `load("lib")` adds another folder the same way. There are
-no namespaces, paths are relative to where you run `alang`, and subfolders
-are not loaded. See SPEC §5.4.
+dependency order. There are no namespaces, and subfolders are not loaded.
+
+A library is a folder of definitions that other programs share. `load`
+adds its names to the program:
+
+```
+textkit/
+  tools.al     # @tool  def word_count(text: str) -> int
+  agents.al    # editor = agent(instructions="...", tools=[word_count])
+blog/
+  main.al      # load("textkit")
+               # print(editor(read("draft.md")))
+```
+
+Run `alang blog` from the folder that holds both: `load` paths are
+relative to where you run `alang`, not to the file that calls it. See
+SPEC §5.4.
 
 ## Editor support
 
