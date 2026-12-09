@@ -1,0 +1,296 @@
+================================================================================
+Operator precedence: pipe, ternary, lambda, boolean, comparison, bitor, power
+================================================================================
+
+a |> b |> c
+x if cond else y if c2 else z
+lambda x, y=1, *rest: x if y else 0
+not a or b and c
+1 < x <= 10 and x not in ys and z is not None
+d1 | d2 + 1
+2 ** 3 ** 2
+2 ** -1
+-2 ** 2
++x - -y * z // w % k
+
+--------------------------------------------------------------------------------
+
+(program
+  (expression_statement
+    (pipe_expression
+      left: (pipe_expression
+        left: (identifier)
+        right: (identifier))
+      right: (identifier)))
+  (expression_statement
+    (conditional_expression
+      consequence: (identifier)
+      condition: (identifier)
+      alternative: (conditional_expression
+        consequence: (identifier)
+        condition: (identifier)
+        alternative: (identifier))))
+  (expression_statement
+    (lambda
+      parameters: (lambda_parameters
+        (lambda_parameter
+          name: (identifier))
+        (lambda_parameter
+          name: (identifier)
+          default: (integer))
+        (lambda_parameter
+          name: (identifier)))
+      body: (conditional_expression
+        consequence: (identifier)
+        condition: (identifier)
+        alternative: (integer))))
+  (expression_statement
+    (boolean_operator
+      left: (not_operator
+        argument: (identifier))
+      right: (boolean_operator
+        left: (identifier)
+        right: (identifier))))
+  (expression_statement
+    (boolean_operator
+      left: (boolean_operator
+        left: (comparison_operator
+          (integer)
+          (identifier)
+          (integer))
+        right: (comparison_operator
+          (identifier)
+          (identifier)))
+      right: (comparison_operator
+        (identifier)
+        (none))))
+  (expression_statement
+    (binary_operator
+      left: (identifier)
+      right: (binary_operator
+        left: (identifier)
+        right: (integer))))
+  (expression_statement
+    (binary_operator
+      left: (integer)
+      right: (binary_operator
+        left: (integer)
+        right: (integer))))
+  (expression_statement
+    (binary_operator
+      left: (integer)
+      right: (unary_operator
+        argument: (integer))))
+  (expression_statement
+    (unary_operator
+      argument: (binary_operator
+        left: (integer)
+        right: (integer))))
+  (expression_statement
+    (binary_operator
+      left: (unary_operator
+        argument: (identifier))
+      right: (binary_operator
+        left: (binary_operator
+          left: (binary_operator
+            left: (unary_operator
+              argument: (identifier))
+            right: (identifier))
+          right: (identifier))
+        right: (identifier)))))
+
+================================================================================
+Spawn and soft-keyword await
+================================================================================
+
+job = spawn fetch(u) |> summarize
+first = await job
+both = await [job, other]
+cfg = await {"k": spawn f()}
+nested = await await x
+quick = await(job, timeout=5)
+sub = await - 1
+attr = obj.await
+
+--------------------------------------------------------------------------------
+
+(program
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (spawn_expression
+      expression: (pipe_expression
+        left: (call
+          function: (identifier)
+          arguments: (argument_list
+            (identifier)))
+        right: (identifier))))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (await_expression
+      argument: (identifier)))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (await_expression
+      argument: (list
+        (identifier)
+        (identifier))))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (await_expression
+      argument: (dict
+        (pair
+          key: (string
+            (string_start)
+            (string_content)
+            (string_end))
+          value: (spawn_expression
+            expression: (call
+              function: (identifier)
+              arguments: (argument_list)))))))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (await_expression
+      argument: (await_expression
+        argument: (identifier))))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (call
+      function: (identifier)
+      arguments: (argument_list
+        (identifier)
+        (keyword_argument
+          name: (identifier)
+          value: (integer)))))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (binary_operator
+      left: (identifier)
+      right: (integer)))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (attribute
+      object: (identifier)
+      attribute: (identifier))))
+
+================================================================================
+Calls, spreads, slices, and comprehensions
+================================================================================
+
+xs = [*a, 1, *b]
+d = {**base, "k": v}
+s = text[1:5:2]
+rev = text[::-1]
+sq = [x * x for x in range(10) if x % 2 == 0 if x > 0]
+mp = {k: v for k, v in items(d)}
+total = sum(x for x in xs)
+f(1, *args, key=val)
+
+--------------------------------------------------------------------------------
+
+(program
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (list
+      (list_splat
+        (identifier))
+      (integer)
+      (list_splat
+        (identifier))))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (dict
+      (dictionary_splat
+        (identifier))
+      (pair
+        key: (string
+          (string_start)
+          (string_content)
+          (string_end))
+        value: (identifier))))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (subscript
+      value: (identifier)
+      subscript: (slice
+        (integer)
+        (integer)
+        (integer))))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (subscript
+      value: (identifier)
+      subscript: (slice
+        (unary_operator
+          argument: (integer)))))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (list_comprehension
+      body: (binary_operator
+        left: (identifier)
+        right: (identifier))
+      (for_in_clause
+        left: (target_list
+          (identifier))
+        right: (call
+          function: (identifier)
+          arguments: (argument_list
+            (integer))))
+      (if_clause
+        (comparison_operator
+          (binary_operator
+            left: (identifier)
+            right: (integer))
+          (integer)))
+      (if_clause
+        (comparison_operator
+          (identifier)
+          (integer)))))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (dictionary_comprehension
+      key: (identifier)
+      value: (identifier)
+      (for_in_clause
+        left: (target_list
+          (identifier)
+          (identifier))
+        right: (call
+          function: (identifier)
+          arguments: (argument_list
+            (identifier))))))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (call
+      function: (identifier)
+      arguments: (argument_list
+        (generator_expression
+          body: (identifier)
+          (for_in_clause
+            left: (target_list
+              (identifier))
+            right: (identifier))))))
+  (expression_statement
+    (call
+      function: (identifier)
+      arguments: (argument_list
+        (integer)
+        (list_splat
+          (identifier))
+        (keyword_argument
+          name: (identifier)
+          value: (identifier))))))

@@ -1,0 +1,16 @@
+[
+  (function_definition)
+  (if_statement)
+  (elif_clause)
+  (else_clause)
+  (for_statement)
+  (try_statement)
+  (except_clause)
+  (list)
+  (dict)
+  (argument_list)
+  (parameters)
+  (string)
+  (template_for)
+  (template_if)
+] @fold

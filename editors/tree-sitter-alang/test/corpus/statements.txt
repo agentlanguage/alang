@@ -1,0 +1,107 @@
+================================================================================
+Simple assignments and destructuring
+================================================================================
+
+x = 42
+a, b = 1, 2
+lo, hi = min_max([1, 2, 3])
+await = 10
+
+--------------------------------------------------------------------------------
+
+(program
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (integer))
+  (assignment
+    left: (target_list
+      (identifier)
+      (identifier))
+    right: (expression_list
+      (integer)
+      (integer)))
+  (assignment
+    left: (target_list
+      (identifier)
+      (identifier))
+    right: (call
+      function: (identifier)
+      arguments: (argument_list
+        (list
+          (integer)
+          (integer)
+          (integer)))))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (integer)))
+
+================================================================================
+Return, pass, and expression lists
+================================================================================
+
+pass
+1,
+1, 2,
+return
+return a, b
+
+--------------------------------------------------------------------------------
+
+(program
+  (pass_statement)
+  (expression_statement
+    (expression_list
+      (integer)))
+  (expression_statement
+    (expression_list
+      (integer)
+      (integer)))
+  (return_statement)
+  (return_statement
+    (expression_list
+      (identifier)
+      (identifier))))
+
+================================================================================
+Numbers and constants
+================================================================================
+
+n = 1_000_000
+f1 = 3.14
+f2 = .5
+f3 = 1e-3
+f4 = 2.5E+2
+flags = [True, False, None]
+
+--------------------------------------------------------------------------------
+
+(program
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (integer))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (float))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (float))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (float))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (float))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (list
+      (true)
+      (false)
+      (none))))

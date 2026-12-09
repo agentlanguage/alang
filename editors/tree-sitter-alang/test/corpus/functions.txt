@@ -1,0 +1,129 @@
+================================================================================
+Function definitions, parameters, and type annotations
+================================================================================
+
+def add(a: int, b: int = 1, *rest) -> int | None:
+    """Adds numbers."""
+    return a + b
+
+def describe(x: "input text", tags: list[str] = []) -> str:
+    x
+
+def single_line(x): return x + 1
+
+--------------------------------------------------------------------------------
+
+(program
+  (function_definition
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        name: (identifier)
+        type: (type_annotation
+          (identifier)))
+      (parameter
+        name: (identifier)
+        type: (type_annotation
+          (identifier))
+        default: (integer))
+      (parameter
+        name: (identifier)))
+    return_type: (type_annotation
+      (identifier)
+      (none))
+    body: (block
+      (expression_statement
+        (string
+          (string_start)
+          (string_content)
+          (string_end)))
+      (return_statement
+        (binary_operator
+          left: (identifier)
+          right: (identifier)))))
+  (function_definition
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        name: (identifier)
+        type: (type_annotation
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))
+      (parameter
+        name: (identifier)
+        type: (type_annotation
+          (identifier)
+          (type_arguments
+            (type_annotation
+              (identifier))))
+        default: (list)))
+    return_type: (type_annotation
+      (identifier))
+    body: (block
+      (expression_statement
+        (identifier))))
+  (function_definition
+    name: (identifier)
+    parameters: (parameters
+      (parameter
+        name: (identifier)))
+    body: (block
+      (return_statement
+        (binary_operator
+          left: (identifier)
+          right: (integer))))))
+
+================================================================================
+Decorators
+================================================================================
+
+@tool
+def ping():
+    "ok"
+
+@wrap1
+@tool("Search docs.")
+def search(query: str) -> list:
+    [query]
+
+--------------------------------------------------------------------------------
+
+(program
+  (decorated_definition
+    (decorator
+      (identifier))
+    definition: (function_definition
+      name: (identifier)
+      parameters: (parameters)
+      body: (block
+        (expression_statement
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))))
+  (decorated_definition
+    (decorator
+      (identifier))
+    (decorator
+      (call
+        function: (identifier)
+        arguments: (argument_list
+          (string
+            (string_start)
+            (string_content)
+            (string_end)))))
+    definition: (function_definition
+      name: (identifier)
+      parameters: (parameters
+        (parameter
+          name: (identifier)
+          type: (type_annotation
+            (identifier))))
+      return_type: (type_annotation
+        (identifier))
+      body: (block
+        (expression_statement
+          (list
+            (identifier)))))))

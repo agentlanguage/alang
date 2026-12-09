@@ -1,0 +1,26 @@
+{
+  "name": "tree-sitter-alang",
+  "version": "0.1.0",
+  "description": "Tree-sitter grammar for alang",
+  "repository": "https://github.com/agentlanguage/alang",
+  "license": "MIT",
+  "keywords": [
+    "incremental",
+    "parsing",
+    "tree-sitter",
+    "alang"
+  ],
+  "files": [
+    "grammar.js",
+    "tree-sitter.json",
+    "queries/*",
+    "src/**"
+  ],
+  "devDependencies": {
+    "tree-sitter-cli": "^0.26.6"
+  },
+  "scripts": {
+    "generate": "tree-sitter generate",
+    "test": "tree-sitter test"
+  }
+}

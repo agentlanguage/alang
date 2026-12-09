@@ -1,0 +1,133 @@
+================================================================================
+If, elif, else with blank lines and single-line blocks
+================================================================================
+
+if a < 0:
+    "neg"
+
+elif a == 0:
+    "zero"
+
+else:
+    "pos"
+
+if ok: pass
+
+elif alt: y = 1
+
+else: z = 2
+
+--------------------------------------------------------------------------------
+
+(program
+  (if_statement
+    condition: (comparison_operator
+      (identifier)
+      (integer))
+    consequence: (block
+      (expression_statement
+        (string
+          (string_start)
+          (string_content)
+          (string_end))))
+    (elif_clause
+      condition: (comparison_operator
+        (identifier)
+        (integer))
+      consequence: (block
+        (expression_statement
+          (string
+            (string_start)
+            (string_content)
+            (string_end)))))
+    (else_clause
+      body: (block
+        (expression_statement
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))))
+  (if_statement
+    condition: (identifier)
+    consequence: (block
+      (pass_statement))
+    (elif_clause
+      condition: (identifier)
+      consequence: (block
+        (assignment
+          left: (target_list
+            (identifier))
+          right: (integer))))
+    (else_clause
+      body: (block
+        (assignment
+          left: (target_list
+            (identifier))
+          right: (integer))))))
+
+================================================================================
+For loops and try/except with blank lines
+================================================================================
+
+for k, v in items(d):
+    print(k, v)
+
+try:
+    parse_json(raw)
+
+except err:
+    error("bad:", err)
+
+try: 1 / 0
+except: "fallback"
+
+--------------------------------------------------------------------------------
+
+(program
+  (for_statement
+    left: (target_list
+      (identifier)
+      (identifier))
+    right: (call
+      function: (identifier)
+      arguments: (argument_list
+        (identifier)))
+    body: (block
+      (expression_statement
+        (call
+          function: (identifier)
+          arguments: (argument_list
+            (identifier)
+            (identifier))))))
+  (try_statement
+    body: (block
+      (expression_statement
+        (call
+          function: (identifier)
+          arguments: (argument_list
+            (identifier)))))
+    (except_clause
+      name: (identifier)
+      body: (block
+        (expression_statement
+          (call
+            function: (identifier)
+            arguments: (argument_list
+              (string
+                (string_start)
+                (string_content)
+                (string_end))
+              (identifier)))))))
+  (try_statement
+    body: (block
+      (expression_statement
+        (binary_operator
+          left: (integer)
+          right: (integer))))
+    (except_clause
+      body: (block
+        (expression_statement
+          (string
+            (string_start)
+            (string_content)
+            (string_end)))))))

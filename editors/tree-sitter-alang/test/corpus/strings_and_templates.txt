@@ -1,0 +1,231 @@
+================================================================================
+Plain, raw, triple-quoted, and concatenated strings
+================================================================================
+
+a = "hello\nworld"
+b = 'it\'s ok'
+c = r"C:\raw\path\"
+d = """
+    line one
+    line ""two""
+    """
+e = '''single triple'''
+f = "hello " "world"
+g = "prefix: " f"{val}"
+
+--------------------------------------------------------------------------------
+
+(program
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (string
+      (string_start)
+      (string_content)
+      (escape_sequence)
+      (string_content)
+      (string_end)))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (string
+      (string_start)
+      (string_content)
+      (escape_sequence)
+      (string_content)
+      (string_end)))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (string
+      (string_start)
+      (string_content)
+      (string_end)))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (string
+      (string_start)
+      (string_content)
+      (string_end)))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (string
+      (string_start)
+      (string_content)
+      (string_end)))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (concatenated_string
+      (string
+        (string_start)
+        (string_content)
+        (string_end))
+      (string
+        (string_start)
+        (string_content)
+        (string_end))))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (concatenated_string
+      (string
+        (string_start)
+        (string_content)
+        (string_end))
+      (string
+        (string_start)
+        (interpolation
+          expression: (identifier))
+        (string_end)))))
+
+================================================================================
+F-string templates with control tags, escaped braces, and nested quotes
+================================================================================
+
+s1 = f"hi {name!r} {{lit}} {d['key']} {d["same"]}"
+s2 = f"""
+    {for i, item in enumerate(items)}
+    {if item.ok}
+    {i}: {item.name}
+    {elif item.warn}
+    warn: {item.name}
+    {else}
+    skip
+    {end}
+    {end}
+    """
+s3 = f"{for_each(x)} {end + 1}"
+s4 = f"dict: { {'a': 1} | {'b': 2} }"
+s5 = f"triple brace {{{x}}}"
+
+--------------------------------------------------------------------------------
+
+(program
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (string
+      (string_start)
+      (string_content)
+      (interpolation
+        expression: (identifier)
+        conversion: (type_conversion))
+      (string_content)
+      (escape_interpolation)
+      (string_content)
+      (escape_interpolation)
+      (string_content)
+      (interpolation
+        expression: (subscript
+          value: (identifier)
+          subscript: (string
+            (string_start)
+            (string_content)
+            (string_end))))
+      (string_content)
+      (interpolation
+        expression: (subscript
+          value: (identifier)
+          subscript: (string
+            (string_start)
+            (string_content)
+            (string_end))))
+      (string_end)))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (string
+      (string_start)
+      (string_content)
+      (template_for
+        left: (target_list
+          (identifier)
+          (identifier))
+        right: (call
+          function: (identifier)
+          arguments: (argument_list
+            (identifier)))
+        (string_content)
+        (template_if
+          condition: (attribute
+            object: (identifier)
+            attribute: (identifier))
+          (string_content)
+          (interpolation
+            expression: (identifier))
+          (string_content)
+          (interpolation
+            expression: (attribute
+              object: (identifier)
+              attribute: (identifier)))
+          (string_content)
+          (template_elif
+            condition: (attribute
+              object: (identifier)
+              attribute: (identifier))
+            (string_content)
+            (interpolation
+              expression: (attribute
+                object: (identifier)
+                attribute: (identifier)))
+            (string_content))
+          (template_else
+            (string_content))
+          (template_end))
+        (string_content)
+        (template_end))
+      (string_content)
+      (string_end)))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (string
+      (string_start)
+      (interpolation
+        expression: (call
+          function: (identifier)
+          arguments: (argument_list
+            (identifier))))
+      (string_content)
+      (interpolation
+        expression: (binary_operator
+          left: (identifier)
+          right: (integer)))
+      (string_end)))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (string
+      (string_start)
+      (string_content)
+      (interpolation
+        expression: (binary_operator
+          left: (dict
+            (pair
+              key: (string
+                (string_start)
+                (string_content)
+                (string_end))
+              value: (integer)))
+          right: (dict
+            (pair
+              key: (string
+                (string_start)
+                (string_content)
+                (string_end))
+              value: (integer)))))
+      (string_end)))
+  (assignment
+    left: (target_list
+      (identifier))
+    right: (string
+      (string_start)
+      (string_content)
+      (escape_interpolation)
+      (interpolation
+        expression: (identifier))
+      (escape_interpolation)
+      (string_end))))
