@@ -214,65 +214,28 @@ This is a quick tour. See [SPEC.md](SPEC.md) for the full specification.
 
 ### Basics
 
-```python
-x = 1
-a, b = 1, 2                      # unpacking
-big = "yes" if x > 10 else "no"
-squares = [n * n for n in range(5) if n > 0]
-config = {"model": "fast"} | {"retries": 3}    # merge dicts
-
-def area(w, h=1.0):
-    w * h                        # the last value is returned
-
-total = [1, 2, 3] |> map(lambda n: n * 2) |> sum    # pipes
-```
-
-Values can't be changed in place. Instead of updating a list or dict, you
-build a new one. You can still rebind a name to a new value.
-
-`x |> f(a)` means `f(x, a)`. Builtins take their data first, so they chain
-well with pipes.
-
-### Branches and loops
+If you know Python, you can read alang. The differences that matter:
 
 ```python
 def classify(n):
     if n < 0:
         "negative"
-    elif n == 0:
-        "zero"
     else:
-        "positive"               # the branch that runs is the result
+        "positive"                   # the block that runs is the result
 
-for n in [-2, 0, 3]:
-    print(n, classify(n))
+config = base | {"retries": 3}       # build new values; nothing changes in place
+total = [1, 2, 3] |> map(lambda n: n * 2) |> sum    # x |> f(a) means f(x, a)
 
-for name, score in scores.items():
-    if score > 5:
-        print(name, "passed")
-```
-
-`for` loops over lists, strings, dict keys and streams. There is no `while`;
-use `for`, a comprehension or recursion instead.
-
-### Errors
-
-```python
-def load_config(text):
+def load(text):
     try:
         parse_json(text)
-    except e:                    # e is the error message
-        print("bad config:", e)
-        {}                       # like if, the block that runs is the result
-
-if not config.model:
-    error("config needs a model")   # raise your own errors
+    except e:                        # e is the error message
+        {}
 ```
 
-An error stops the program unless `try`/`except` catches it. To add context,
-call `error(...)` inside `except`. See
-[examples/errors](examples/errors/main.al) for retries, fallbacks and asking a
-model again when its JSON doesn't parse.
+There is no `while`, `break` or class: use `for`, comprehensions and
+recursion. [examples/tour](examples/tour/main.al) covers the rest, and
+[examples/errors](examples/errors/main.al) shows retries and fallbacks.
 
 ### Templates
 
