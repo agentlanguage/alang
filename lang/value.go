@@ -89,6 +89,8 @@ func typeName(v Value) string {
 		return "swarm"
 	case *MCPServer:
 		return "mcp"
+	case *Toolset:
+		return "toolset"
 	case *Future:
 		return "future"
 	case *Stream:

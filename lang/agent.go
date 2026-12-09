@@ -162,8 +162,8 @@ func (in *Interp) collectTools(v Value, out *[]llm.Tool, seen map[string]bool) e
 			}
 		}
 		return nil
-	case *MCPServer:
-		for _, t := range v.tools {
+	case interface{ toolList() []*Tool }: // toolsets and MCP servers
+		for _, t := range v.toolList() {
 			if err := in.collectTools(t, out, seen); err != nil {
 				return err
 			}

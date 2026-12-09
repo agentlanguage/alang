@@ -15,10 +15,8 @@ import (
 // are exposed as alang tools: server.tool_name(arg=...) calls one directly,
 // and passing the server in an agent's tools gives the agent all of them.
 type MCPServer struct {
-	Name    string
+	*Toolset
 	session *mcp.ClientSession
-	tools   []*Tool
-	byName  map[string]*Tool
 }
 
 func (s *MCPServer) String() string {
@@ -108,7 +106,7 @@ func (in *Interp) connectTransport(ctx context.Context, name string, transport m
 	if err != nil {
 		return nil, fmt.Errorf("mcp %s: connect: %w", name, err)
 	}
-	s := &MCPServer{Name: name, session: session, byName: map[string]*Tool{}}
+	s := &MCPServer{Toolset: newToolset(name), session: session}
 	for t, err := range session.Tools(ctx, nil) {
 		if err != nil {
 			session.Close()
@@ -155,9 +153,7 @@ func (s *MCPServer) addTool(t *mcp.Tool) {
 		}
 		return text, nil
 	}}
-	s.tools = append(s.tools, tool)
-	s.byName[t.Name] = tool
-	s.byName[tool.Name] = tool
+	s.add(tool, t.Name)
 }
 
 func contentText(res *mcp.CallToolResult) string {
@@ -185,45 +181,10 @@ func contentText(res *mcp.CallToolResult) string {
 }
 
 func (s *MCPServer) Attr(name string) (Value, bool) {
-	switch name {
-	case "name":
-		return s.Name, true
-	case "tools":
-		out := make([]Value, len(s.tools))
-		for i, t := range s.tools {
-			out[i] = t
-		}
-		return NewList(out...), true
-	case "only":
-		// fs.only("read_file", "list_directory") selects a subset of tools
-		return &Builtin{Name: s.Name + ".only", Fn: func(_ context.Context, args []Value, _ *Dict) (Value, error) {
-			var out []Value
-			for _, a := range args {
-				t, ok := s.lookup(Str(a))
-				if !ok {
-					return nil, fmt.Errorf("mcp %s has no tool %q", s.Name, Str(a))
-				}
-				out = append(out, t)
-			}
-			return NewList(out...), nil
-		}}, true
-	case "close":
+	if name == "close" {
 		return &Builtin{Name: s.Name + ".close", Fn: func(context.Context, []Value, *Dict) (Value, error) {
 			return nil, s.Close()
 		}}, true
 	}
-	if t, ok := s.lookup(name); ok {
-		return t, true
-	}
-	return nil, false
-}
-
-func (s *MCPServer) lookup(name string) (*Tool, bool) {
-	if t, ok := s.byName[name]; ok {
-		return t, true
-	}
-	if t, ok := s.byName[strings.ReplaceAll(name, "_", "-")]; ok {
-		return t, true
-	}
-	return nil, false
+	return s.Toolset.Attr(name)
 }

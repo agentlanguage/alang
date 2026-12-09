@@ -31,7 +31,7 @@ const help = `alang REPL — a mini functional Python for agents
   :load FILE       run a file in this session
   :trace on|off    show agent tool calls (default on)
   :cancel          cancel background tasks started with spawn
-  :quit            exit (or Ctrl-D)
+  :quit            exit (or exit(), Ctrl-D)
 
 Blocks (lines ending in ':') continue until a blank line.
 Ctrl-C cancels a running evaluation. Tasks started with spawn keep
@@ -69,13 +69,21 @@ func main() {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 		_, err = in.Eval(ctx, string(src))
 		stop()
-		if err != nil {
+		var exit *lang.ExitError
+		switch {
+		case errors.As(err, &exit):
+			in.Close()
+			os.Exit(exit.Code)
+		case err != nil:
 			in.Close()
 			fatal(fmt.Errorf("%s: %w", os.Args[1], err))
 		}
 		return
 	}
-	repl(in, &tracing)
+	if code := repl(in, &tracing); code != 0 {
+		in.Close()
+		os.Exit(code)
+	}
 }
 
 func fatal(err error) {
@@ -143,7 +151,7 @@ func (l *linerReader) Close() error {
 	return l.State.Close()
 }
 
-func repl(in *lang.Interp, tracing *bool) {
+func repl(in *lang.Interp, tracing *bool) (exitCode int) {
 	interactive := term.IsTerminal(int(os.Stdin.Fd()))
 	var rd lineReader
 	if interactive {
@@ -222,7 +230,10 @@ func repl(in *lang.Interp, tracing *bool) {
 		// keep the context alive: tasks spawned on this line may still be
 		// running in the background; :cancel stops them
 		background = append(background, c)
+		var exit *lang.ExitError
 		switch {
+		case errors.As(err, &exit):
+			return exit.Code
 		case errors.Is(err, context.Canceled):
 			fmt.Fprintln(os.Stderr, "interrupted")
 		case err != nil:

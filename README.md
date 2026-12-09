@@ -36,7 +36,7 @@ alang examples/tour.al
 available.
 
 REPL commands are `:help`, `:env`, `:load FILE`, `:trace on|off`, `:cancel`
-and `:quit`. A line ending in `:` starts a block, which ends at the next
+and `:quit`. `exit()` (or Ctrl-D) also leaves the REPL. A line ending in `:` starts a block, which ends at the next
 blank line. Ctrl-C cancels the running evaluation. Tool calls made by agents
 are traced to stderr.
 
@@ -239,10 +239,33 @@ In the REPL, a spawned task keeps running after its line finishes. Ctrl-C
 cancels the line being evaluated, and `:cancel` stops all background tasks.
 Inside an agent turn, tool calls already run concurrently.
 
+### Filesystem tools
+
+`fs(root)` returns a toolset with `read_file(path, start_line, end_line)`,
+`list_dir(path)`, `find_files(pattern, path)` and `grep(pattern, path, glob)`.
+`fs(root, write=True)` adds `write_file(path, content)` and
+`edit_file(path, old_text, new_text, replace_all)`, and creates `root` if it
+doesn't exist. Every path is confined to `root`: `..`, absolute paths
+elsewhere and symlinks that lead outside are all rejected.
+
+```python
+repo = fs(".")
+repo.grep("TODO", glob="*.go")           # call a tool directly
+
+agent reviewer:
+    tools = [repo]                       # all the read tools
+
+agent scribe:
+    tools = [repo.only("read_file"), fs("out", write=True).only("write_file")]
+```
+
+Toolsets work like MCP servers: `.tools`, `.only(...)`, and `ts.tool_name(...)` for
+calling a tool directly. See `examples/files.al`.
+
 ### MCP
 
 ```python
-mcp fs:
+mcp files:
     command = "npx"
     args = ["-y", "@modelcontextprotocol/server-filesystem", "."]
     env = {"DEBUG": "0"}
@@ -251,12 +274,12 @@ mcp remote:
     url = "https://example.com/mcp"
     headers = {"Authorization": f"Bearer {env('TOKEN')}"}
 
-fs.list_directory(path=".")              # call a tool directly (- may be written _)
+files.list_directory(path=".")              # call a tool directly (- may be written _)
 agent a:
-    tools = fs.only("read_text_file")    # or tools = [fs] for all of them
+    tools = files.only("read_text_file")    # or tools = [files] for all of them
 ```
 
-Connections close when the interpreter exits, or explicitly with `fs.close()`.
+Connections close when the interpreter exits, or explicitly with `files.close()`.
 
 ### Builtins
 
@@ -269,9 +292,9 @@ The table lists the global functions:
 | Dicts | `keys`, `values`, `items`, `get` |
 | Numbers | `abs`, `round` |
 | Data and I/O | `json`, `parse_json` (accepts fenced model output), `read`, `write`, `env`, `now`, `sleep`, `input`, `load` |
-| Control | `try(f, fallback)`, `error`, `assert` |
+| Control | `try(f, fallback)`, `error`, `assert`, `exit(code=0)` |
 | Concurrency | `await`, `race`, `as_completed`, `pmap` (plus the `spawn` keyword) |
-| Agents | `agent`, `tool`, `swarm`, `pipeline`, `parallel`, `supervisor`, `roundrobin`, `mcp`, `llm(prompt, system=, model=)` |
+| Agents | `agent`, `tool`, `swarm`, `pipeline`, `parallel`, `supervisor`, `roundrobin`, `mcp`, `fs(root, write=)`, `llm(prompt, system=, model=)` |
 
 Strings have the usual methods (`upper`, `lower`, `strip`, `split`, `replace`,
 `startswith`, `find`, `splitlines` and others). Dicts have `get`, `keys`,

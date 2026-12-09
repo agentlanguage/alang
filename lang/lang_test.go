@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -392,5 +393,25 @@ func TestExamplesParse(t *testing.T) {
 		if _, err := Parse(string(src)); err != nil {
 			t.Errorf("%s: %v", f, err)
 		}
+	}
+}
+
+func TestExit(t *testing.T) {
+	in := New(nil)
+	for src, code := range map[string]int{
+		`exit()`:                     0,
+		`exit(3)`:                    3,
+		`exit(code=2)`:               2,
+		`try(lambda: exit(4), "no")`: 4,
+		"def f():\n    exit(5)\nf()": 5,
+	} {
+		_, err := in.Eval(context.Background(), src)
+		var exit *ExitError
+		if !errors.As(err, &exit) || exit.Code != code {
+			t.Errorf("%q: err = %v, want exit(%d)", src, err, code)
+		}
+	}
+	if _, err := in.Eval(context.Background(), `exit("x")`); err == nil || !strings.Contains(err.Error(), "integer") {
+		t.Errorf("bad status: %v", err)
 	}
 }

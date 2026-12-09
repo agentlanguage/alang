@@ -1,7 +1,7 @@
 GO ?= go
 
-# Install location: $GOBIN, else $GOPATH/bin. Override with
-# `make install BINDIR=/usr/local/bin`.
+# Where `go install` puts the binary: $GOBIN, else $GOPATH/bin. Override
+# with `make install BINDIR=/usr/local/bin` (must be an absolute path).
 BINDIR ?= $(shell $(GO) env GOBIN)
 ifeq ($(BINDIR),)
 BINDIR := $(shell $(GO) env GOPATH)/bin
@@ -14,9 +14,8 @@ all: build
 build:
 	$(GO) build -o bin/alang ./cmd/alang
 
-install: build
-	install -d $(BINDIR)
-	install -m 755 bin/alang $(BINDIR)/alang
+install:
+	GOBIN=$(BINDIR) $(GO) install ./cmd/alang
 	@echo "installed $(BINDIR)/alang"
 
 uninstall:

@@ -23,6 +23,12 @@ func (in *Interp) def(name string, fn func(ctx context.Context, args []Value, kw
 	in.Builtins.Set(name, &Builtin{Name: name, Fn: fn})
 }
 
+// ExitError is returned by exit(). Hosts should stop and use Code as the
+// exit status.
+type ExitError struct{ Code int }
+
+func (e *ExitError) Error() string { return fmt.Sprintf("exit(%d)", e.Code) }
+
 func noKw(name string, kw *Dict) error {
 	if kw != nil && kw.Len() > 0 {
 		return fmt.Errorf("%s() takes no keyword arguments", name)
@@ -760,7 +766,8 @@ func (in *Interp) installBuiltins() {
 		if err == nil {
 			return v, nil
 		}
-		if ctx.Err() != nil {
+		var exit *ExitError
+		if ctx.Err() != nil || errors.As(err, &exit) {
 			return nil, err
 		}
 		if len(args) == 1 {
@@ -770,6 +777,21 @@ func (in *Interp) installBuiltins() {
 			return h.Call(ctx, []Value{Message(err)}, nil)
 		}
 		return args[1], nil
+	})
+	in.def("exit", func(_ context.Context, args []Value, kw *Dict) (Value, error) {
+		// exit(code=0): leaves the REPL, or ends a script with that status
+		if err := nargs("exit", args, 0, 1); err != nil {
+			return nil, err
+		}
+		code := kwArg(kw, "code", int64(0))
+		if len(args) == 1 {
+			code = args[0]
+		}
+		n, ok := code.(int64)
+		if !ok {
+			return nil, fmt.Errorf("exit() expects an integer status, got %s", typeName(code))
+		}
+		return nil, &ExitError{Code: int(n)}
 	})
 	in.def("load", func(ctx context.Context, args []Value, kw *Dict) (Value, error) {
 		if err := nargs("load", args, 1, 1); err != nil {
@@ -871,6 +893,10 @@ func (in *Interp) installBuiltins() {
 		}
 		fmt.Fprintf(in.Err, "mcp %s: connected (%d tools)\n", s.Name, len(s.tools))
 		return s, nil
+	})
+	in.def("fs", func(_ context.Context, args []Value, kw *Dict) (Value, error) {
+		// fs(root=".", write=False): file tools confined to root
+		return in.newFS(args, kw)
 	})
 	in.def("llm", func(ctx context.Context, args []Value, kw *Dict) (Value, error) {
 		// one-shot completion: llm("prompt", system=..., model=...)
