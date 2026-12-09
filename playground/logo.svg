@@ -1,25 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="101 101 820 820" role="img" aria-label="alang">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="136 135 752 752" role="img" aria-label="alang">
+  <style>
+    .crow { fill: #000; stroke: #000; }
+    .twig { stroke: #7c6cf0; }
+    .eye { fill: #7c6cf0; }
+    @media (prefers-color-scheme: dark) {
+      .crow { fill: #e3e6ee; stroke: #e3e6ee; }
+      .twig { stroke: #a598ff; }
+      .eye { fill: #a598ff; }
+    }
+  </style>
   <defs>
     <mask id="wing">
       <rect x="0" y="0" width="1024" height="1024" fill="#fff"/>
       <path d="M200 662 C 360 648 520 590 560 500 C 575 465 570 438 548 422" fill="none" stroke="#000" stroke-width="14" stroke-linecap="round"/>
     </mask>
   </defs>
-  <!-- light tile so the black crow shows on the dark theme -->
-  <rect x="101" y="101" width="820" height="820" rx="190" fill="#fbf6ec"/>
   <!-- the |> twig, drawn first so the beak sits over it -->
-  <g fill="none" stroke="#7c6cf0" stroke-width="30">
+  <g class="twig" fill="none" stroke-width="30">
     <path d="M738 208 V 642"/>
     <path d="M752 352 L 862 468 L 784 548"/>
   </g>
   <!-- legs and perch -->
-  <g stroke="#000" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <g class="crow" style="fill:none" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
     <path d="M440 688 L 424 716 L 474 792"/>
     <path d="M496 688 L 500 716 L 552 792"/>
   </g>
-  <rect x="418" y="788" width="226" height="26" rx="13" fill="#000"/>
+  <rect class="crow" style="stroke:none" x="418" y="788" width="226" height="26" rx="13"/>
   <!-- body -->
-  <path mask="url(#wing)" fill="#000" d="
+  <path class="crow" style="stroke:none" mask="url(#wing)" d="
     M205 657
     L380 462
     C 420 420 452 402 470 382
@@ -37,5 +45,5 @@
     L 262 666
     Z"/>
   <!-- eye -->
-  <circle cx="620" cy="284" r="15" fill="#7c6cf0"/>
+  <circle class="eye" cx="620" cy="284" r="15"/>
 </svg>
