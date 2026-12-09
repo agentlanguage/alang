@@ -65,6 +65,28 @@ build a new one. You can still rebind a name to a new value.
 `x |> f(a)` means `f(x, a)`. Builtins take their data first, so they chain
 well with pipes.
 
+### Branches and loops
+
+```python
+def classify(n):
+    if n < 0:
+        "negative"
+    elif n == 0:
+        "zero"
+    else:
+        "positive"               # the branch that runs is the result
+
+for n in [-2, 0, 3]:
+    print(n, classify(n))
+
+for name, score in scores.items():
+    if score > 5:
+        print(name, "passed")
+```
+
+`for` loops over lists, strings, dict keys and streams. There is no `while`;
+use `for`, a comprehension or recursion instead.
+
 ### Templates
 
 f-strings can loop and branch, which makes them handy for building prompts:
