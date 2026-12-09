@@ -873,16 +873,6 @@ func (in *Interp) installBuiltins() {
 	in.def("pipeline", mkSwarm("pipeline"))
 	in.def("parallel", mkSwarm("parallel"))
 	in.def("distribute", mkSwarm("distribute"))
-	in.def("supervisor", func(ctx context.Context, args []Value, kw *Dict) (Value, error) {
-		if len(args) < 2 {
-			return nil, fmt.Errorf("supervisor(lead, worker, ...) needs a lead and at least one worker")
-		}
-		d := NewDict()
-		d.set("mode", "supervisor")
-		d.set("lead", args[0])
-		d.set("agents", NewList(args[1:]...))
-		return in.newSwarm(d)
-	})
 	in.def("mcp", func(ctx context.Context, args []Value, kw *Dict) (Value, error) {
 		cfg, err := config("mcp", args, kw)
 		if err != nil {

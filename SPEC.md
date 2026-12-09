@@ -747,8 +747,8 @@ tool.
 review = swarm(
     description="Reviews code.",
     agents=[a, b, c],          # also accepted: members
-    mode="pipeline",           # pipeline | parallel | supervisor | distribute
-    lead=boss,                 # supervisor mode; distribute mode, optional
+    mode="pipeline",           # pipeline | parallel | distribute
+    lead=planner,              # distribute mode, optional
     combine=summarizer,        # parallel and distribute modes, optional
     max_agents=10,             # distribute mode: most subtasks (default 10)
     max_concurrency=3,         # parallel and distribute modes: most members
@@ -765,7 +765,6 @@ and then runs according to `mode`:
 |---|---|
 | `pipeline` (default) | Runs each member in order. The first gets the prompt; each later member gets the previous member's output. Returns the last output. |
 | `parallel` | Runs every member concurrently on the same prompt. The result is a dict from member name to output; duplicate names get the suffixes `_1`, `_2`, …. If `combine` is a function, returns `combine(results)`. If it is an agent or swarm, the results are formatted into a prompt as one section per member and passed to it. If any member fails, the others are cancelled and the error is raised. |
-| `supervisor` | `lead` must be an agent. Runs `lead` with the members added to its tools as delegation tools, and returns its answer. |
 | `distribute` | Splits the prompt into at most `max_agents` independent subtasks and runs each on a member, at most `max_concurrency` at once. The result is a list with one dict per subtask, `{"agent": name, "task": subtask, "output": output}`, in the order they were planned; `combine` works as in `parallel`. See below. |
 
 Shorthand constructors:
@@ -774,7 +773,6 @@ Shorthand constructors:
 |---|---|
 | `pipeline(a, b, ...)` | `swarm(agents=[a, b, ...], mode="pipeline")` |
 | `parallel(a, b, ..., combine=f)` | `swarm(agents=[...], mode="parallel", combine=f)` |
-| `supervisor(lead, w1, w2, ...)` | `swarm(lead=lead, agents=[w1, w2, ...], mode="supervisor")` |
 | `distribute(w1, w2, ..., lead=p, max_agents=n, max_concurrency=m)` | `swarm(agents=[w1, w2, ...], mode="distribute", ...)` |
 
 In `distribute` mode, the plan comes from `lead`:
@@ -1030,8 +1028,8 @@ not tools.
 
 ### Agents and concurrency
 
-`tool`, `agent`, `swarm`, `pipeline`, `parallel`, `supervisor`,
-`distribute`, `mcp`, `fs`, `bash`, `llm` (§9–§12), and `await`, `race`,
+`tool`, `agent`, `swarm`, `pipeline`, `parallel`, `distribute`,
+`mcp`, `fs`, `bash`, `llm` (§9–§12), and `await`, `race`,
 `as_completed`, `pmap` (§13).
 
 ## 16. Programs, the REPL and the environment

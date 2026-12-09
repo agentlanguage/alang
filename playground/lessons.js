@@ -348,11 +348,11 @@ summary("def g(): pass")
   },
   {
     chapter: "Teams",
-    title: "Supervisor",
+    title: "Delegation",
     text: `
-\`supervisor(lead, ...)\` gives the lead agent the others as tools. The
-lead decides whom to ask and what to ask them, then writes the final
-answer.
+An agent can be a tool of another agent. Give a lead agent helpers in
+\`tools=\`, and it decides whom to ask and what to ask them, then writes
+the final answer.
 
 In the **Trace**, the lead's bar spans the whole run, and each helper
 runs inside it. The demo model delegates when it sees a
@@ -367,9 +367,11 @@ critic = agent(
     description="Points out weaknesses in copy.",
     instructions="You critique ad copy in one sentence.",
 )
-lead = agent(instructions="You run a small agency. Delegate, then decide.")
+agency = agent(
+    instructions="You run a small agency. Delegate, then decide.",
+    tools=[writer, critic],
+)
 
-agency = supervisor(lead, writer, critic)
 agency("""Write a slogan for a bakery.
 call writer {"task": "a slogan for a bakery"}
 call critic {"task": "critique: Fresh bread, every morning"}""")

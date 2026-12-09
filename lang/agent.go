@@ -534,7 +534,6 @@ func (a *Agent) Attr(name string) (Value, bool) {
 //	pipeline    each member's output is the next member's input
 //	parallel    members run concurrently on the same input; results are
 //	            returned as a dict, or passed to `combine`
-//	supervisor  `lead` gets every member as a delegation tool
 //	distribute  `lead` splits the input into at most `max_agents`
 //	            subtasks, which members run with at most
 //	            `max_concurrency` at once
@@ -607,16 +606,12 @@ func (in *Interp) newSwarm(kw *Dict) (*Swarm, error) {
 	}
 	switch s.Mode {
 	case "pipeline", "parallel":
-	case "supervisor":
-		if _, ok := s.Lead.(*Agent); !ok {
-			return nil, fmt.Errorf("swarm %s: supervisor mode needs lead=<agent>", s.Name)
-		}
 	case "distribute":
 		if _, ok := s.Lead.(Callable); s.Lead != nil && !ok {
 			return nil, fmt.Errorf("swarm %s: lead must be an agent or a function", s.Name)
 		}
 	default:
-		return nil, fmt.Errorf("swarm %s: unknown mode %q (pipeline, parallel, supervisor, distribute)", s.Name, s.Mode)
+		return nil, fmt.Errorf("swarm %s: unknown mode %q (pipeline, parallel, distribute)", s.Name, s.Mode)
 	}
 	if _, ok := kw.m["max_agents"]; ok && s.Mode != "distribute" {
 		return nil, fmt.Errorf("swarm %s: max_agents only applies to distribute mode", s.Name)
@@ -702,20 +697,6 @@ func (s *Swarm) Call(ctx context.Context, args []Value, kw *Dict) (Value, error)
 			return call(s.Combine, d)
 		}
 		return nil, fmt.Errorf("swarm %s: combine is not callable", s.Name)
-	case "supervisor":
-		lead := s.Lead.(*Agent)
-		tools := []Value{}
-		if lead.Tools != nil {
-			tools = append(tools, lead.Tools)
-		}
-		tools = append(tools, s.Members...)
-		kw := NewDict()
-		kw.set("tools", NewList(tools...))
-		boss, err := s.in.newAgent(kw, lead)
-		if err != nil {
-			return nil, err
-		}
-		return boss.Call(ctx, []Value{input}, nil)
 	case "distribute":
 		return s.distribute(ctx, input)
 	}

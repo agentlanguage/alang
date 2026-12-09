@@ -335,11 +335,10 @@ func TestSwarms(t *testing.T) {
 	eval(t, in, `
 a = agent(instructions="A")
 b = agent(instructions="B")
-boss = agent(instructions="boss")
+boss = agent(instructions="boss", tools=[a, b])
 chain = swarm(agents=[a, b], mode="pipeline")
 both = parallel(a, b)
 merged = parallel(a, b, combine=lambda r: join(values(r), " | "))
-team = supervisor(boss, a, b)
 `)
 	if v := eval(t, in, `chain("x")`); v != "[B] [A] x (turn 1) (turn 1)" {
 		t.Errorf("pipeline: %v", v)
@@ -351,9 +350,9 @@ team = supervisor(boss, a, b)
 		t.Errorf("combine: %v", v)
 	}
 
-	// the supervisor delegates to workers through tools
-	if v := eval(t, in, `team('call a {"task": "research"}')`); v != "tool said: [A] research (turn 1)" {
-		t.Errorf("supervisor: %v", v)
+	// an agent delegates to agents it has as tools
+	if v := eval(t, in, `boss('call a {"task": "research"}')`); v != "tool said: [A] research (turn 1)" {
+		t.Errorf("delegation: %v", v)
 	}
 }
 

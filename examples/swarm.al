@@ -28,16 +28,16 @@ writer = agent(instructions="Expand the input into prose of at most 150 words.")
 blog = pipeline(outliner, writer)
 print(blog("Why functional languages suit agent orchestration"))
 
-# supervisor: the lead delegates to the workers, which it sees as tools
+# delegation: a lead that has other agents as tools hands them work
 researcher = agent(
     description="Finds facts about a topic.",
     instructions="You list at most five key facts, one line each.",
 )
-lead = agent(
+team = agent(
     instructions="Delegate research to your team once, then write the final answer yourself.",
+    tools=[researcher, writer],
 )
 
-team = supervisor(lead, researcher, writer)
 print(team("Write a 100-word explainer on the Model Context Protocol."))
 
 # fan out with spawn, fan in with await
