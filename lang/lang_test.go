@@ -161,7 +161,7 @@ func TestToolSchema(t *testing.T) {
 	in := New(nil)
 	eval(t, in, `
 @tool
-def search(query: str, limit: int = 5, tags: list = []) -> str:
+def search(query: str, limit: int | None = 5, tags: list[str] = []) -> str | None:
     """Search the docs.
 
     Args:

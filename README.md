@@ -65,6 +65,9 @@ Gemini models map `effort` to Gemini's thinking level.
 
 ## The language
 
+This section is a tour. [SPEC.md](SPEC.md) is the full language
+specification.
+
 ### Expressions
 
 | Feature | Example |
@@ -315,20 +318,6 @@ Strings have the usual methods (`upper`, `lower`, `strip`, `split`, `replace`,
 `editors/vscode` contains a syntax-highlighting extension for `.al` files
 that works in VS Code and in VS Code forks such as Antigravity. See
 [editors/vscode/README.md](editors/vscode/README.md) for install steps.
-
-## Embedding
-
-```go
-provider := llm.NewRouter(llm.NewAnthropic()).Route("gemini-", llm.NewGemini(nil))
-in := lang.New(provider)
-defer in.Close()
-v, err := in.Eval(ctx, `agent a:
-    system = "hi"
-a("hello")`)
-```
-
-`llm.Provider` is a single-method interface, so you can plug in other
-backends or a scripted fake for tests (see `lang/lang_test.go`).
 
 ## Notes
 

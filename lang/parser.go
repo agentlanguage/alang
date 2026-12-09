@@ -342,7 +342,9 @@ func (p *parser) typeAnnot() string {
 		}
 	}
 	if p.acceptOp("|") {
-		p.typeAnnot()
+		if !p.acceptKw("None") {
+			p.typeAnnot()
+		}
 	}
 	return name
 }
