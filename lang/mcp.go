@@ -33,6 +33,7 @@ type MCPServer struct {
 	*Toolset
 	session *mcp.ClientSession
 	named   atomic.Bool
+	meta    mcp.Meta // sent as _meta on every tool call
 }
 
 func (s *MCPServer) autoName(name string) {
@@ -58,6 +59,7 @@ func (in *Interp) connectMCP(ctx context.Context, kw *Dict) (*MCPServer, error) 
 	var env []string
 	headers := map[string]string{}
 	var oauth *mcpOAuth
+	var meta mcp.Meta
 	for _, k := range kw.keys {
 		v := kw.m[k]
 		var err error
@@ -95,6 +97,12 @@ func (in *Interp) connectMCP(ctx context.Context, kw *Dict) (*MCPServer, error) 
 			}
 		case "oauth":
 			oauth, err = parseOAuth(v)
+		case "meta":
+			d, ok := v.(*Dict)
+			if !ok {
+				return nil, fmt.Errorf("mcp: meta must be a dict")
+			}
+			meta, _ = ToJSON(d).(map[string]any)
 		case "description":
 		default:
 			return nil, fmt.Errorf("mcp: unknown field %q", k)
@@ -137,6 +145,7 @@ func (in *Interp) connectMCP(ctx context.Context, kw *Dict) (*MCPServer, error) 
 		return nil, err
 	}
 	s.named.Store(named)
+	s.meta = meta
 	return s, nil
 }
 
@@ -187,7 +196,7 @@ func (s *MCPServer) addTool(t *mcp.Tool) {
 		case kw != nil:
 			input = ToJSON(kw).(map[string]any)
 		}
-		res, err := s.session.CallTool(ctx, &mcp.CallToolParams{Name: toolName, Arguments: input})
+		res, err := s.session.CallTool(ctx, &mcp.CallToolParams{Meta: s.meta, Name: toolName, Arguments: input})
 		if err != nil {
 			return nil, err
 		}

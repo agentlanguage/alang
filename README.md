@@ -301,6 +301,14 @@ gh = mcp(
 )
 ```
 
+Some servers expect extra metadata on each tool call, in the MCP `_meta`
+field. Pass it as `meta`; it is sent on every call, including the ones agents
+make:
+
+```python
+pdf = mcp(url="https://example.com/mcp", meta={"openai/subject": env("ANON_ID")})
+```
+
 ## Agents
 
 Agents, swarms and functions are all values that take a prompt and return

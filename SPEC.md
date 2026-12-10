@@ -922,6 +922,7 @@ memory = mcp(
     # url="https://host/mcp",        # ... or streamable HTTP
     # headers={"Authorization": "Bearer ..."},
     # oauth=True,                    # log in with OAuth (url only)
+    # meta={"key": "value"},         # sent as _meta on every tool call
     description="...",
 )
 ```
@@ -934,6 +935,9 @@ tools, plus a `close()` method.
 * A tool's text content is returned as a string. Non-text content is
   summarized. An error result raises an error.
 * All connections are closed when the interpreter closes.
+* `meta` is sent as the MCP `_meta` of every tool call on the connection,
+  including calls an agent's model makes, for servers that expect metadata
+  there (e.g. `{"openai/subject": "<anonymous id>"}` for guest access).
 
 `oauth=True` (with `url`) logs in with OAuth when the server answers 401:
 alang discovers the authorization server, registers itself (dynamic client
