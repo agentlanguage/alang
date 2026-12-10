@@ -200,11 +200,15 @@ func (s *MCPServer) addTool(t *mcp.Tool) {
 		if err != nil {
 			return nil, err
 		}
-		text := contentText(res)
 		if res.IsError {
-			return nil, fmt.Errorf("%s", text)
+			return nil, fmt.Errorf("%s", contentText(res))
 		}
-		return text, nil
+		// Structured content is the tool's result as data; the text is then
+		// usually a summary or a copy of it.
+		if res.StructuredContent != nil {
+			return FromJSON(roundTrip(res.StructuredContent)), nil
+		}
+		return contentText(res), nil
 	}}
 	s.add(tool, t.Name)
 }

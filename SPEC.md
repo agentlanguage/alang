@@ -932,8 +932,10 @@ The result is a toolset (with `type()` `mcp`) containing the server's
 tools, plus a `close()` method.
 
 * MCP tools take keyword arguments, or a single dict argument.
-* A tool's text content is returned as a string. Non-text content is
-  summarized. An error result raises an error.
+* A tool's structured content is returned as a value (usually a dict) when
+  the server provides it; otherwise its text content is returned as a
+  string, with non-text content summarized. An agent's model sees a value
+  as JSON, as for any tool. An error result raises an error with its text.
 * All connections are closed when the interpreter closes.
 * `meta` is sent as the MCP `_meta` of every tool call on the connection,
   including calls an agent's model makes, for servers that expect metadata
