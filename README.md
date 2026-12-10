@@ -42,7 +42,7 @@ go install github.com/agentlanguage/alang/cmd/alang@latest   # or: make install
 export ANTHROPIC_API_KEY=...     # for Claude
 export GEMINI_API_KEY=...        # for Gemini (optional)
 alang                            # start the REPL
-alang examples/agents            # run a program (every .al file in the folder)
+alang examples/agents            # run a module (every .al file in the directory)
 ```
 
 In the REPL, `:help` lists commands and `:trace on` shows every agent call.
@@ -113,10 +113,21 @@ finish (see [Patterns](#patterns)).
 
 ### Code structure
 
-A program is a folder. `alang myapp` runs every `.al` file in it as one
-unit, in dependency order, so a name defined in one file can be used in any
-other with no imports. `load("textkit")` adds a shared library folder's
-names to the program.
+```
+repo/
+  textkit/          # a module of shared tools and agents
+    tools.al        # @tool def word_count(text: str) -> int
+    agents.al       # editor = agent(tools=[word_count])
+  blog/             # the main module: alang blog
+    main.al         # load("textkit")
+                    # print(editor(read("draft.md")))
+```
+
+Each directory is a module. `alang blog` runs every `.al` file in the `blog`
+module as one unit, in dependency order, so a name defined in one file can
+be used in any other with no imports. `load("textkit")` adds another
+module's names to the program. `load` paths are relative to where you run
+`alang`, here `repo/`.
 
 ## Tools
 
@@ -145,7 +156,7 @@ fixer = agent(tools=[fs(".", write=True), bash])     # fs stays inside "."
 archivist = agent(tools=[mcp(command="npx", args=["-y", "@modelcontextprotocol/server-memory"])])
 ```
 
-`bash` has no folder limit, so edits and shell commands ask first (see
+`bash` isn't confined to a directory, so edits and shell commands ask first (see
 [Permissions](#permissions)). Remote MCP servers take `url` instead of
 `command`.
 
