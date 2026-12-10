@@ -7,7 +7,7 @@ ifeq ($(BINDIR),)
 BINDIR := $(shell $(GO) env GOPATH)/bin
 endif
 
-.PHONY: all build install uninstall test vet fmt check clean playground playground-serve playground-test
+.PHONY: all build install uninstall test bench vet fmt check clean playground playground-serve playground-test
 
 all: build
 
@@ -23,6 +23,10 @@ uninstall:
 
 test:
 	$(GO) test -race ./...
+
+# interpreter benchmarks; agents use an instant in-process model
+bench:
+	$(GO) test ./lang -run '^$$' -bench . -benchmem
 
 vet:
 	$(GO) vet ./...
