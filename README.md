@@ -289,6 +289,18 @@ longer be refreshed.
 tracker = mcp(url="https://example.com/mcp", oauth=True)
 ```
 
+Some servers, such as GitHub's, don't let alang register itself. For those,
+register an OAuth app yourself (on GitHub: Settings → Developer settings →
+OAuth Apps), with the callback URL `http://localhost:3142/callback`, and pass
+its client ID and secret:
+
+```python
+gh = mcp(
+    url="https://api.githubcopilot.com/mcp/",
+    oauth={"client_id": "Ov23li...", "client_secret": env("GH_CLIENT_SECRET")},
+)
+```
+
 ## Agents
 
 Agents, swarms and functions are all values that take a prompt and return
