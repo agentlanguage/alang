@@ -61,7 +61,7 @@ def classify(n):
         return "negative"
     return "positive"                # functions need return; otherwise None
 
-config = base | {"retries": 3}       # build new values; nothing changes in place
+config = base | {"retries": 3}       # a new dict; base is unchanged
 total = [1, 2, 3] |> map(lambda n: n * 2) |> sum    # x |> f(a) means f(x, a)
 
 def load(text):
@@ -108,16 +108,15 @@ for topic, answer in as_completed(jobs):     # fastest first
     print(f"{topic}: {answer}")
 ```
 
-`spawn` starts work in the background and `await` collects it. `race`
-returns the first task to finish. If one task fails, the others are
-cancelled.
+If one task fails, the others are cancelled. `race` keeps the first to
+finish (see [Patterns](#patterns)).
 
 ### Code structure
 
 A program is a folder. `alang myapp` runs every `.al` file in it as one
 unit, in dependency order, so a name defined in one file can be used in any
 other with no imports. `load("textkit")` adds a shared library folder's
-names to the program. See [SPEC.md](SPEC.md) §5.4.
+names to the program.
 
 ## Tools
 

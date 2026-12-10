@@ -62,42 +62,29 @@ print(a + b, 7 // 2, 7 % 2, 2 ** 10)
   },
   {
     chapter: "Basics",
-    title: "Functions",
+    title: "Functions and branches",
     text: `
 \`def\` defines a function, and \`return\` gives back its result. A
-function that ends without \`return\` returns \`None\`.
+function that ends without \`return\` returns \`None\`. Parameters can have
+defaults, and calls can pass arguments by name. \`lambda\` writes a small
+function inline.
 
-\`lambda\` writes a small function inline. Parameters can have defaults,
-and calls can pass arguments by name.`,
-    code: `def area(w, h=1.0):
-    return w * h
+\`if\`, \`elif\` and \`else\` choose which block runs. For short choices,
+write \`A if condition else B\` on one line.`,
+    code: `def classify(n):
+    if n < 0:
+        return "negative"
+    elif n == 0:
+        return "zero"
+    return "positive"
 
 def greet(name, punctuation="!"):
     return f"Hello, {name}{punctuation}"
 
 double = lambda n: n * 2
 
-print(area(3, 4), area(5))
-print(greet("Ada"), greet("Alan", punctuation="?"))
-double(21)
-`,
-  },
-  {
-    chapter: "Basics",
-    title: "Branches",
-    text: `
-\`if\`, \`elif\` and \`else\` choose which block runs.
-
-For short choices, write \`A if condition else B\` on one line.`,
-    code: `def classify(n):
-    if n < 0:
-        return "negative"
-    elif n == 0:
-        return "zero"
-    else:
-        return "positive"
-
 print(classify(-5), classify(0), classify(7))
+print(greet("Ada"), greet("Alan", punctuation="?"), double(21))
 
 temperature = 31
 "hot" if temperature > 25 else "mild"
@@ -288,38 +275,23 @@ calc("What is (2 + 3) * 7? Use your tools.")
   },
   {
     chapter: "Agents",
-    title: "Settings and copies",
+    title: "Settings and chats",
     text: `
 Settings are just keyword arguments, so a dict can hold shared settings:
-\`agent(base | {...})\`.
+\`agent(base | {...})\`. \`.copy(...)\` makes a new agent with some
+settings changed.
 
-\`.copy(...)\` makes a new agent with some settings changed. Agents are
-values, so you can build them in a comprehension.`,
-    code: `base = {
-    "model": "gemini-4-neon",
-    "max_turns": 5,
-}
+Calling an agent starts a fresh conversation every time. \`.chat(...)\`
+keeps the conversation going, so the agent remembers earlier turns.
+\`.history\` holds the transcript, and \`.reset()\` clears it.`,
+    code: `base = {"model": "gemini-4-neon", "max_turns": 5}
 
 critic = agent(base | {"instructions": "You find flaws."})
 fan = critic.copy(instructions="You love everything.")
-
 for a in [critic, fan]:
     print(a.name, "uses", a.model)
 
-judges = [agent(base, instructions=f"You judge {topic}.") for topic in ["food", "music"]]
-[j("Rate pineapple pizza.") for j in judges]
-`,
-  },
-  {
-    chapter: "Agents",
-    title: "Conversations",
-    text: `
-Calling an agent starts a fresh conversation every time. \`.chat(...)\`
-keeps the conversation going, so the agent remembers earlier turns.
-
-\`.history\` holds the transcript, and \`.reset()\` clears it.`,
-    code: `tutor = agent(instructions="You are a patient Spanish tutor.")
-
+tutor = agent(instructions="You are a patient Spanish tutor.")
 print(tutor.chat("How do I say 'good morning'?"))
 print(tutor.chat("And 'good night'?"))
 
@@ -341,7 +313,11 @@ Built-in tools know their effect: \`fs\` reads are \`read\`, file writes and
 \`bash\` are \`edit\`. Mark your own with \`@tool(effect=...)\`.
 
 Run it and open the **Trace**: the agent searches and counts freely, but
-its \`post\` call is denied, because the playground has no one to ask.`,
+its \`post\` call is denied, because the playground has no one to ask.
+
+\`permissions="bypass"\` turns asking off, but a program can't switch it
+on by itself: \`alang\` only allows it when the person running the program
+passes \`--allow-bypass\`. The playground never allows it.`,
     code: `@tool(effect="read")
 def search(query: str) -> str:
     "Searches the team wiki."
@@ -359,6 +335,11 @@ def post(message: str) -> str:
 
 print(search.effect, word_count.effect, post.effect)
 
+try:
+    yolo = agent(tools=[post], permissions="bypass")
+except e:
+    print("refused:", e)
+
 helper = agent(
     instructions="You help the team.",
     tools=[search, word_count, post],
@@ -370,12 +351,11 @@ helper("lunch plans")
     chapter: "Permissions",
     title: "Approvers",
     text: `
-An **approver** decides whether an agent may make an \`edit\` call. It is
-a function that gets the request and returns \`True\` or \`False\`.
+An **approver** is a function that decides whether an agent may make an
+\`edit\` call. It gets the request, with the \`tool\` name and its \`input\`,
+and returns \`True\` to allow it or \`False\` to deny it.
 
-The request is a dict with a unique \`id\`, the \`agent\` and \`tool\`
-names, the tool's \`effect\` and its \`input\`. The approver below prints
-it, so you can see what you have to decide on.
+Return \`{"allow": False, "message": ...}\` instead to tell the agent why.
 
 On your computer, agents without an approver ask you in the terminal.`,
     code: `@tool(effect="edit")
@@ -383,108 +363,14 @@ def post(message: str) -> str:
     "Posts a message to the team chat."
     return "posted: " + message
 
-def show_and_allow(req):
-    print("request:", req)
-    return True
-
-chatty = agent(
-    instructions="You post updates to the team chat.",
-    tools=[post],
-    approver=show_and_allow,
-)
-print(chatty("Lunch is at noon"))
-
-quiet = chatty.copy(approver=lambda req: False)
-print(quiet("Lunch is at noon"))
-`,
-  },
-  {
-    chapter: "Permissions",
-    title: "Saying why",
-    text: `
-A plain \`False\` tells the agent only that it wasn't allowed. Return
-\`{"allow": False, "message": ...}\` to say why, so the agent can fix its
-request or explain the problem to the user.
-
-The approver can look at the input, so it can allow some calls of a tool
-and deny others.`,
-    code: `@tool(effect="edit")
-def post(message: str) -> str:
-    "Posts a message to the team chat."
-    return "posted: " + message
-
 def no_secrets(req):
-    if "password" in req.input.message.lower():
+    if "password" in req.input.message:
         return {"allow": False, "message": "Never post passwords"}
     return True
 
-assistant = agent(
-    instructions="You post updates to the team chat.",
-    tools=[post],
-    approver=no_secrets,
-)
-print(assistant("Lunch is at noon"))
-print(assistant("The admin password is hunter2"))
-`,
-  },
-  {
-    chapter: "Permissions",
-    title: "Rules",
-    text: `
-An agent with several \`edit\` tools usually needs different rules for
-each. Check \`req.tool\` and decide per tool.
-
-Here posting is allowed, but deleting a page always needs a person, so
-the approver denies it and says so. The demo model calls every tool it
-has, so you see both decisions in one run.`,
-    code: `@tool(effect="edit")
-def post(message: str) -> str:
-    "Posts a message to the team chat."
-    return "posted: " + message
-
-@tool(effect="edit")
-def delete_page(title: str) -> str:
-    "Deletes a wiki page."
-    return "deleted " + title
-
-def rules(req):
-    if req.tool == "post":
-        return True
-    if req.tool == "delete_page":
-        return {"allow": False, "message": "Deleting pages needs a person"}
-    return False                     # anything else: no
-
-wiki_bot = agent(
-    instructions="You keep the team wiki tidy.",
-    tools=[post, delete_page],
-    approver=rules,
-)
-print(wiki_bot("Old meeting notes"))
-`,
-  },
-  {
-    chapter: "Permissions",
-    title: "Bypass",
-    text: `
-\`permissions="bypass"\` turns asking off: every call runs. It is meant
-for trusted, unattended runs, like a sandboxed CI job.
-
-A program can't switch it on by itself. \`alang\` only allows it when the
-person running the program passes \`--allow-bypass\`, which matters when
-the program was written by a coding agent. The playground never allows
-it, so this program shows the error.`,
-    code: `@tool(effect="edit")
-def post(message: str) -> str:
-    "Posts a message to the team chat."
-    return "posted: " + message
-
-try:
-    yolo = agent(tools=[post], permissions="bypass")
-except e:
-    print("refused:", e)
-
-careful = agent(tools=[post])
-careful.permissions
+bot = agent(tools=[post], approver=no_secrets)
+print(bot("Lunch is at noon"))
+print(bot("The password is hunter2"))
 `,
   },
   {
@@ -614,44 +500,23 @@ report("""Research bike lanes in:
 \`spawn\` starts work in the background and gives you a future right away.
 \`await\` waits for results. Awaiting a list waits for everything in it.
 
-\`race\` returns whichever task finishes first and cancels the rest.
+\`as_completed(tasks)\` returns a **stream** of results in the order they
+finish. A \`for\` loop takes each one as soon as it is ready. With a dict
+of tasks, you get \`[key, result]\` pairs. A stream can be read only once.
 
-The **Trace** timeline shows the tasks running side by side.`,
-    code: `summarizer = agent(instructions="Summarize in one sentence.")
-
-docs = ["the history of tea", "how bridges stand", "why cats purr"]
-summaries = await [spawn summarizer(d) for d in docs]
-for s in summaries:
-    print("-", s)
-
-fastest = race([spawn summarizer("sprinters"), spawn summarizer("snails")])
-print("first back:", fastest)
-`,
-  },
-  {
-    chapter: "Teams",
-    title: "Streams",
-    text: `
-\`as_completed(tasks)\` returns a **stream**: results in the order they
-finish, not the order you started them. A \`for\` loop takes each one as
-soon as it is ready, so you can show progress without waiting for the
-slowest task.
-
-Give it a dict of tasks to get \`[key, result]\` pairs, so you know which
-result is which. Run it a few times: the order changes.
-
-A stream can be read only once. \`list(stream)\` waits for all of it.`,
+\`race\` returns whichever task finishes first and cancels the rest. The
+**Trace** timeline shows the tasks running side by side.`,
     code: `explainer = agent(instructions="Explain the topic in one sentence.")
+topics = ["tides", "rainbows", "auroras"]
 
-topics = ["tides", "rainbows", "auroras", "volcanoes"]
+answers = await [spawn explainer(t) for t in topics]
+print(len(answers), "answers, in order")
+
 jobs = {t: spawn explainer(t) for t in topics}
-
-for topic, answer in as_completed(jobs):
+for topic, answer in as_completed(jobs):     # fastest first
     print(f"{topic}: {answer}")
 
-# a list of tasks yields just the results
-quick = as_completed([spawn explainer("sprinters"), spawn explainer("snails")])
-print(len(list(quick)), "more answers")
+race([spawn explainer("sprinters"), spawn explainer("snails")])
 `,
   },
   {

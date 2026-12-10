@@ -42,7 +42,13 @@ func main() {
 		log.Fatalf("%s/alang.wasm not found; run make playground first", *dir)
 	}
 	mux := http.NewServeMux()
-	mux.Handle("/", http.FileServer(http.Dir(*dir)))
+	files := http.FileServer(http.Dir(*dir))
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		// revalidate every time, so edits to lessons.js and app.js show
+		// up on reload instead of coming from the browser's cache
+		w.Header().Set("Cache-Control", "no-cache")
+		files.ServeHTTP(w, r)
+	})
 	mux.HandleFunc("/env.json", func(w http.ResponseWriter, r *http.Request) {
 		// a page on another site can reach localhost through DNS
 		// rebinding, but its requests carry that site's host name
