@@ -163,12 +163,11 @@ researcher = agent(
     tools=[search],
     effort="high",
 )
-```
 
-* `researcher("question")` runs a task. Each call starts fresh.
-* `researcher.chat("...")` keeps the conversation going between calls.
-* `researcher.copy(model="gemini-4-neon")` changes some settings.
-* Settings can also be a dict: `agent(base | {"instructions": "..."})`.
+researcher("question")                            # runs a task; each call starts fresh
+researcher.chat("...")                            # keeps the conversation going
+gemini = researcher.copy(model="gemini-4-neon")   # changes some settings
+```
 
 ### Swarms and delegation
 
