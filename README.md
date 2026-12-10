@@ -295,7 +295,7 @@ You can't build yet:
 Alang started as a tool for teaching the basics of agentic applications.
 A second goal emerged along the way: improving the security of agentic
 systems with a minimal runtime that is easy to audit and trace. It is named
-after Alan Turing.
+after Alan Turing. The logo is a western jackdaw, inspired by a visit to Uppsala, Sweden.
 
 ## License
 
