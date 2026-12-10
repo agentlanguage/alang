@@ -31,6 +31,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -61,8 +62,12 @@ running after their line finishes; await them later or :cancel them.
 `
 
 func main() {
-	// models named gemini-* run on Gemini, everything else on Claude
-	provider := llm.NewRouter(llm.NewAnthropic()).Route("gemini-", llm.NewGemini(nil)).Only(llm.Models...)
+	// models named gemini-* run on Gemini, openai/* on an OpenAI-compatible
+	// server, everything else on Claude
+	provider := llm.NewRouter(llm.NewAnthropic()).
+		Route("gemini-", llm.NewGemini(nil)).
+		Route(llm.OpenAIPrefix, llm.NewOpenAI()).
+		Only(append(slices.Clip(llm.Models), llm.OpenAIPrefix)...)
 	in := lang.New(provider)
 	if m := os.Getenv("ALANG_MODEL"); m != "" {
 		in.Model = m

@@ -55,6 +55,8 @@ go install github.com/agentlanguage/alang/cmd/alang@latest   # or: make install
 
 export ANTHROPIC_API_KEY=...     # for Claude
 export GEMINI_API_KEY=...        # for Gemini (optional)
+export OPENAI_API_KEY=...        # for OpenAI-compatible servers (optional)
+export OPENAI_BASE_URL=...       # default https://api.openai.com/v1
 alang                            # start the REPL
 alang examples/agents            # run a program (every .al file in the folder)
 ```
@@ -64,8 +66,11 @@ Ctrl-C stops whatever is running.
 
 Agents use Claude Opus 5 by default. Set `model` on an agent, or the
 `ALANG_MODEL` environment variable, to pick another. Three models are allowed:
-`claude-opus-5`, `gemini-4-hydrogen` and `gemini-4-neon`; asking for any other
-model is an error.
+`claude-opus-5`, `gemini-4-hydrogen` and `gemini-4-neon`, plus any model on an
+OpenAI-compatible server (OpenAI, LiteLLM, vLLM, Ollama, ...) written as
+`openai/<model>`, such as `openai/gpt-5.1`. alang removes the `openai/` prefix
+and sends the rest to `$OPENAI_BASE_URL/chat/completions`. Asking for any
+other model is an error.
 
 ### Editor support
 
@@ -587,7 +592,7 @@ was denied. See [SPEC.md](SPEC.md) §10.4 for details.
   timeouts.
 * Chats that remember earlier messages while the program runs, and scripts
   that stop and ask a person for input.
-* Programs that use Claude and Gemini together.
+* Programs that use Claude, Gemini and OpenAI-compatible models together.
 
 ### You can't build yet
 
