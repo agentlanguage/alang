@@ -3,9 +3,11 @@
 A small language for coding agents, so that they can compose agentic
 execution. A coding agent writes the agents, their tools and how they work
 together as a short program that is easy to read, check and run. It looks
-like Python, but it is functional: values never change, data flows through
-pipes, and functions are values. Side effects are not restricted. Agents,
-tools, prompt templates and MCP servers are built in.
+like Python, but it is functional. Values never change, data flows through
+pipes, and functions are values. It is not purely functional, though, since
+side effects such as printing, file and shell access, and agent calls can
+happen anywhere. Agents, tools, prompt templates and MCP servers are built
+in.
 
 [Getting started](#getting-started) ·
 [The language](#the-language) ·
@@ -293,9 +295,10 @@ You can't build yet:
 ## History
 
 Alang started as a tool for teaching the basics of agentic applications.
-A second goal emerged along the way: improving the security of agentic
-systems with a minimal runtime that is easy to audit and trace. It is named
-after Alan Turing. The logo is a western jackdaw, inspired by a visit to Uppsala, Sweden.
+A second goal emerged along the way, which was improving the security of
+agentic systems with a minimal runtime that is easy to audit and trace. It
+is named after Alan Turing. The logo is a western jackdaw, inspired by a
+visit to Uppsala, Sweden.
 
 ## License
 
