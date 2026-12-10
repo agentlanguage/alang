@@ -37,7 +37,15 @@ func TestOpenAIToolLoop(t *testing.T) {
 		`{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"5 and 2"}}]}`,
 		`{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"again"}}]}`,
 	}
+	var modelCalls int
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/models" {
+			mu.Lock()
+			modelCalls++
+			mu.Unlock()
+			io.WriteString(w, `{"object":"list","data":[{"id":"gpt-x"},{"id":"other"}]}`)
+			return
+		}
 		b, _ := io.ReadAll(r.Body)
 		var body map[string]any
 		json.Unmarshal(b, &body)
@@ -114,6 +122,14 @@ func TestOpenAIToolLoop(t *testing.T) {
 		t.Errorf("third request has %d messages, want 6", n)
 	}
 
+	// unknown models fail before a chat call; /models was fetched once
+	if _, err := o.Run(context.Background(), Request{Model: "openai/gtp-x", Prompt: "x"}); err == nil || !strings.Contains(err.Error(), "alang -models") {
+		t.Errorf("typo: %v", err)
+	}
+	if models, _ := o.Models(context.Background()); strings.Join(models, ",") != "gpt-x,other" || modelCalls != 1 {
+		t.Errorf("models %v, fetched %d times", models, modelCalls)
+	}
+
 	// server errors come back with the server's message
 	if _, err := o.Run(context.Background(), Request{Model: "openai/gpt-x", Prompt: "x"}); err == nil || !strings.Contains(err.Error(), "unexpected request") {
 		t.Errorf("error %v", err)
@@ -128,5 +144,20 @@ func TestRouterOnlyPrefix(t *testing.T) {
 		if (err == nil) != allowed {
 			t.Errorf("%q: err %v, want allowed=%v", model, err, allowed)
 		}
+	}
+}
+
+func TestOpenAINoModelsEndpoint(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/models" {
+			http.NotFound(w, r)
+			return
+		}
+		io.WriteString(w, `{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"ok"}}]}`)
+	}))
+	defer srv.Close()
+	o := &OpenAI{BaseURL: srv.URL}
+	if res, err := o.Run(context.Background(), Request{Model: "openai/anything", Prompt: "x"}); err != nil || res.Text != "ok" {
+		t.Fatalf("%v, %v", res, err)
 	}
 }

@@ -23,6 +23,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -37,6 +38,9 @@ type OpenAI struct {
 	BaseURL string // e.g. https://api.openai.com/v1
 	APIKey  string // sent as a bearer token when not empty
 	Client  *http.Client
+
+	mu     sync.Mutex
+	models []string // cached result of Models
 }
 
 // NewOpenAI returns a provider configured from OPENAI_BASE_URL (default
@@ -76,7 +80,37 @@ var openaiEfforts = map[string]string{
 	"xhigh": "high", "max": "high", // highest level the API accepts
 }
 
+// Models returns the ids the server lists at /models, without the
+// "openai/" prefix. A successful answer is cached.
+func (o *OpenAI) Models(ctx context.Context) ([]string, error) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.models != nil {
+		return o.models, nil
+	}
+	var out struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := o.do(ctx, "GET", "/models", nil, &out); err != nil {
+		return nil, err
+	}
+	models := []string{}
+	for _, m := range out.Data {
+		models = append(models, m.ID)
+	}
+	o.models = models
+	return models, nil
+}
+
 func (o *OpenAI) Run(ctx context.Context, req Request) (*Result, error) {
+	model := strings.TrimPrefix(req.Model, OpenAIPrefix)
+	// Catch typos early. Servers without /models accept any name here.
+	if models, err := o.Models(ctx); err == nil && len(models) > 0 && !slices.Contains(models, model) {
+		return nil, fmt.Errorf("model %q is not served by %s; run alang -models to list them", req.Model, o.BaseURL)
+	}
+
 	var st openaiState
 	if prev, ok := req.State.(*openaiState); ok && prev != nil {
 		// copy so a failed run doesn't corrupt the caller's state
@@ -99,7 +133,7 @@ func (o *OpenAI) Run(ctx context.Context, req Request) (*Result, error) {
 		byName[t.Name] = t
 	}
 
-	body := map[string]any{"model": strings.TrimPrefix(req.Model, OpenAIPrefix)}
+	body := map[string]any{"model": model}
 	if len(tools) > 0 {
 		body["tools"] = tools
 	}
@@ -183,16 +217,44 @@ func (o *OpenAI) Run(ctx context.Context, req Request) (*Result, error) {
 
 // complete makes one chat completions call and returns the first choice.
 func (o *OpenAI) complete(ctx context.Context, body map[string]any) (openaiMessage, string, error) {
-	var msg openaiMessage
-	data, err := json.Marshal(body)
-	if err != nil {
-		return msg, "", err
+	var out struct {
+		Choices []struct {
+			Message      openaiMessage `json:"message"`
+			FinishReason string        `json:"finish_reason"`
+		} `json:"choices"`
 	}
-	hreq, err := http.NewRequestWithContext(ctx, "POST", strings.TrimRight(o.BaseURL, "/")+"/chat/completions", bytes.NewReader(data))
-	if err != nil {
-		return msg, "", err
+	if err := o.do(ctx, "POST", "/chat/completions", body, &out); err != nil {
+		return openaiMessage{}, "", err
 	}
-	hreq.Header.Set("Content-Type", "application/json")
+	if len(out.Choices) == 0 {
+		return openaiMessage{}, "", errors.New("openai: response has no choices")
+	}
+	msg := out.Choices[0].Message
+	msg.Role = "assistant"
+	for i := range msg.ToolCalls {
+		msg.ToolCalls[i].Type = "function"
+	}
+	return msg, out.Choices[0].FinishReason, nil
+}
+
+// do sends body (if not nil) as JSON to the server and decodes the answer
+// into out.
+func (o *OpenAI) do(ctx context.Context, method, path string, body, out any) error {
+	var rd io.Reader
+	if body != nil {
+		data, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		rd = bytes.NewReader(data)
+	}
+	hreq, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(o.BaseURL, "/")+path, rd)
+	if err != nil {
+		return err
+	}
+	if body != nil {
+		hreq.Header.Set("Content-Type", "application/json")
+	}
 	if o.APIKey != "" {
 		hreq.Header.Set("Authorization", "Bearer "+o.APIKey)
 	}
@@ -202,39 +264,28 @@ func (o *OpenAI) complete(ctx context.Context, body map[string]any) (openaiMessa
 	}
 	resp, err := client.Do(hreq)
 	if err != nil {
-		return msg, "", err
+		return err
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return msg, "", err
+		return err
 	}
-	var out struct {
-		Choices []struct {
-			Message      openaiMessage `json:"message"`
-			FinishReason string        `json:"finish_reason"`
-		} `json:"choices"`
+	var e struct {
 		Error *struct {
 			Message string `json:"message"`
 		} `json:"error"`
 	}
-	jerr := json.Unmarshal(raw, &out)
-	switch {
-	case resp.StatusCode/100 != 2 || out.Error != nil:
+	json.Unmarshal(raw, &e)
+	if resp.StatusCode/100 != 2 || e.Error != nil {
 		detail := strings.TrimSpace(string(raw))
-		if out.Error != nil && out.Error.Message != "" {
-			detail = out.Error.Message
+		if e.Error != nil && e.Error.Message != "" {
+			detail = e.Error.Message
 		}
-		return msg, "", fmt.Errorf("openai: %s: %s", resp.Status, detail)
-	case jerr != nil:
-		return msg, "", fmt.Errorf("openai: decoding response: %w", jerr)
-	case len(out.Choices) == 0:
-		return msg, "", errors.New("openai: response has no choices")
+		return fmt.Errorf("openai: %s: %s", resp.Status, detail)
 	}
-	msg = out.Choices[0].Message
-	msg.Role = "assistant"
-	for i := range msg.ToolCalls {
-		msg.ToolCalls[i].Type = "function"
+	if err := json.Unmarshal(raw, out); err != nil {
+		return fmt.Errorf("openai: decoding response: %w", err)
 	}
-	return msg, out.Choices[0].FinishReason, nil
+	return nil
 }

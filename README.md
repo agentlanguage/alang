@@ -64,13 +64,18 @@ alang examples/agents            # run a program (every .al file in the folder)
 In the REPL, type `:help` for commands and `exit()` or Ctrl-D to leave.
 Ctrl-C stops whatever is running.
 
-Agents use Claude Opus 5 by default. Set `model` on an agent, or the
-`ALANG_MODEL` environment variable, to pick another. Three models are allowed:
+Agents use the model in `ALANG_MODEL`. Without it, alang picks a model for the
+first provider that has credentials in the environment: `claude-opus-5` for
+`ANTHROPIC_API_KEY`, `gemini-4-hydrogen` for `GEMINI_API_KEY`, or the first
+model the OpenAI-compatible server lists. Set `model` on an agent to pick
+another. These models are allowed:
 `claude-opus-5`, `gemini-4-hydrogen` and `gemini-4-neon`, plus any model on an
 OpenAI-compatible server (OpenAI, LiteLLM, vLLM, Ollama, ...) written as
 `openai/<model>`, such as `openai/gpt-5.1`. alang removes the `openai/` prefix
-and sends the rest to `$OPENAI_BASE_URL/chat/completions`. Asking for any
-other model is an error.
+and sends the rest to `$OPENAI_BASE_URL/chat/completions`. If the server
+lists its models (`/models`), other names are rejected. Asking for any other
+model is an error. `alang --models` (or `:models` in the REPL) lists them all
+and marks the default.
 
 ### Editor support
 
