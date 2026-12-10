@@ -7,10 +7,9 @@ like Python, but it is functional. Values never change, and data flows
 through pipes. Agents, tools, prompt templates and MCP servers are built in.
 
 Alang is functional but not pure. Functions are values (lambdas, closures,
-`partial`), and there is no `while`, `break` or class; you use comprehensions,
-pipes and recursion instead. Side effects are not restricted, though: `print`,
-file and shell tools, and agent calls can happen anywhere, and a name can be
-rebound to a new value.
+`partial`), but side effects are not restricted: `print`, file and shell
+tools, and agent calls can happen anywhere, and a name can be rebound to a
+new value.
 
 [Getting started](#getting-started) ·
 [The language](#the-language) ·
@@ -60,7 +59,8 @@ alang examples/agents            # run a program (every .al file in the folder)
 ```
 
 In the REPL, type `:help` for commands and `exit()` or Ctrl-D to leave.
-Ctrl-C stops whatever is running.
+Ctrl-C stops whatever is running. `:trace on` shows every agent call, so you
+can see who called whom and with what (the playground has a Trace tab).
 
 Agents use Claude Opus 5 by default. Set `model` on an agent, or the
 `ALANG_MODEL` environment variable, to pick another. Three models are allowed:
@@ -160,13 +160,13 @@ job = spawn researcher("a deep question")
 answer = await job
 ```
 
-`race` returns whichever task finishes first, and `as_completed` hands you
-results as they arrive. If one task fails, the others are cancelled. Catch
-errors inside a task with `try`/`except` to keep going despite failures.
+`race` returns whichever task finishes first. If one task fails, the others
+are cancelled. Catch errors inside a task with `try`/`except` to keep going
+despite failures.
 
-`as_completed` returns a stream. A `for` loop takes each result as soon as
-it is ready, instead of waiting for the slowest. With a dict of tasks, it
-yields `[key, result]` pairs:
+`as_completed` returns a stream of results as they arrive. A `for` loop
+takes each result as soon as it is ready, instead of waiting for the
+slowest. With a dict of tasks, it yields `[key, result]` pairs:
 
 ```python
 topics = ["tides", "rainbows", "auroras"]
@@ -197,9 +197,7 @@ A library is a folder of definitions that other programs share. `load`
 adds its names to the program:
 
 ```
-textkit/
-  tools.al     # @tool  def word_count(text: str) -> int
-  agents.al    # editor = agent(instructions="...", tools=[word_count])
+textkit/       # tools.al and agents.al, as in myapp above
 blog/
   main.al      # load("textkit")
                # print(editor(read("draft.md")))
@@ -240,23 +238,11 @@ support("Where is my order A-1001, and when will A-1002 arrive?")
 ```
 
 Here the agent calls `lookup_order` twice, once per order, and writes one
-answer from the results. Tool parameters can also have default values:
-
-```python
-@tool
-def search(query: str, limit: int = 5) -> list:
-    """Searches the knowledge base.
-
-    Args:
-        query: what to look for
-        limit: maximum number of results
-    """
-    pass   # look it up
-```
+answer from the results. Tool parameters can have default values.
 
 Tools can also come from `fs(".")` ([Files and shell](#files-and-shell)),
-`bash` (shell commands) and `mcp(...)` ([MCP](#mcp)), and an agent can be a
-tool of another agent.
+`bash` (shell commands), `mcp(...)` ([MCP](#mcp)) and other agents
+([Delegation](#delegation)).
 
 ### Files and shell
 
@@ -269,8 +255,8 @@ fixer = agent(tools=[fs(".", write=True), bash])
 
 `fs` gives an agent tools to read, search and (with `write=True`) edit files,
 without letting it reach outside the folder you choose. `bash` runs shell
-commands. It has no such limits, so by default an agent asks before every
-command and every file edit (see [Permissions](#permissions)).
+commands with no such limits. Both ask before making changes (see
+[Permissions](#permissions)).
 
 ### MCP
 
@@ -305,39 +291,28 @@ it is assigned to.
   starts fresh.
 * `researcher.chat("...")` keeps the conversation going between calls.
 * `researcher.copy(model="gemini-4-neon")` makes a copy with some settings changed.
-* An agent can be a tool of another agent, which lets it delegate.
 
 ### Swarms
 
-Swarms combine agents. Build one from settings, like an agent, and pick a
-`mode`:
+Swarms combine agents. Pick a `mode`:
 
 ```python
 # each output feeds the next agent
 swarm(agents=[drafter, reviewer], mode="pipeline")
 
-# all run at once on the same input
-swarm(agents=[security, style, perf], mode="parallel", combine=summarizer)
-
-# splits the input into subtasks, runs them two at a time, then combines
-swarm(
-    agents=[researcher],
-    mode="distribute",
-    max_agents=5,
-    max_concurrency=2,
-    combine=writer,
-)
+# all run at once on the same input, and judge merges the results
+reviews = swarm(agents=[security, style, perf], mode="parallel", combine=judge)
 ```
+
+A `distribute` swarm splits the input into subtasks and runs them in
+parallel; see [Plan, fan out, combine](#plan-fan-out-combine).
 
 ### Delegation
 
-Give an agent other agents as tools, and it decides who to call and when:
+Give an agent other agents as tools, and it decides who to call and when.
+With `researcher` from above:
 
 ```python
-researcher = agent(
-    description="Finds facts and cites sources.",
-    tools=[search],
-)
 writer = agent(
     description="Turns notes into clear prose.",
 )
@@ -379,15 +354,9 @@ panel(read("proposal.md"))
 ### Swarms inside swarms
 
 A swarm can be a member of another swarm, and a plain function can be a
-step:
+step. Using `reviews` from [Swarms](#swarms):
 
 ```python
-reviews = swarm(
-    agents=[security, style, perf],
-    mode="parallel",
-    combine=judge,
-)
-
 def fix(draft):
     return fixer(
         "Apply the review.",
@@ -478,24 +447,13 @@ team("Compare the energy policies of France, Germany and Japan.")
 
 Without a `lead`, a default planner splits the task.
 
-Every agent call shows up in the trace (`:trace on` in the REPL, or the
-playground's Trace tab), so you can see who called whom and with what.
-
 ## Permissions
 
 By default, an agent asks for your approval before doing anything that changes
 something outside the program. Reading files and calling your own tools run
 freely. Writing or editing files, running shell commands, and calling MCP
-tools that are not marked read-only will pause and ask you in the terminal:
-
-```python
-fixer = agent(
-    instructions="Make the failing test pass.",
-    tools=[fs(".", write=True), bash],
-)
-
-fixer("go test ./... fails in parser_test.go; fix it.")
-```
+tools that are not marked read-only will pause and ask you in the terminal.
+When `fixer` from [Files and shell](#files-and-shell) tries to run the tests:
 
 ```
 fixer wants to use bash (edit):
@@ -519,7 +477,6 @@ Every tool is labeled by whether it can make changes:
 | Read | File reads and searches, and MCP tools marked read-only |
 | Edit | File writes and edits, shell commands, other MCP tools, and custom tools you mark as edits |
 
-Read-only tools and unlabeled tools run without asking. Edit tools ask first.
 Mark any of your own tools with `@tool(effect="edit")` if you want agents to
 ask before calling it too.
 
@@ -537,20 +494,8 @@ approval function. It receives the pending request (a unique ID, the agent
 name, the tool name, its effect, and its inputs) and returns true to allow the
 call or false to deny it.
 
-**Ask a person in your own words.** Prompt interactively with your own
-message:
-
-```python
-def ask(req):
-    print(f"{req.agent} wants to run: {req.input.command}")
-    return input("Run it? [y/N] ") == "y"
-
-ops = agent(tools=[bash], approver=ask)
-```
-
-**Let a model screen first, and escalate to a person.** Because approvers are
-ordinary functions, one agent can check requests and only interrupt a person
-when something looks risky:
+Because approvers are ordinary functions, one agent can screen requests and
+only interrupt a person when something looks risky:
 
 ```python
 guard = agent(
@@ -633,8 +578,7 @@ was denied. See [SPEC.md](SPEC.md) §10.4 for details.
   agent can call when it needs a clarification or a decision, letting a
   person edit a call's input before allowing it, allow and deny rules (such
   as `bash(go test *)`), a policy file that only the person running the
-  program controls, and Allow/Deny buttons in the playground. With suspend
-  and resume, a run could wait hours for a reply without staying open.
+  program controls, and Allow/Deny buttons in the playground.
 
 ### Observability and durability
 
@@ -656,7 +600,7 @@ applications, such as agents, tools, prompts, and how agents work together.
 Along the way, a second goal emerged, which was improving the security of
 agentic systems with a minimal runtime that is easy to audit and trace.
 
-The language is called Alang. It is named after Alan Turing.
+Alang is named after Alan Turing.
 
 ## License
 
