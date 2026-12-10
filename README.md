@@ -3,22 +3,16 @@
 A small language for coding agents, so that they can compose agentic
 execution. A coding agent writes the agents, their tools and how they work
 together as a short program that is easy to read, check and run. It looks
-like Python, but it is functional. Values never change, and data flows
-through pipes. Agents, tools, prompt templates and MCP servers are built in.
-
-Alang is functional but not pure. Functions are values (lambdas, closures,
-`partial`), but side effects are not restricted: `print`, file and shell
-tools, and agent calls can happen anywhere, and a name can be rebound to a
-new value.
+like Python, but it is functional: values never change, data flows through
+pipes, and functions are values. Side effects are not restricted. Agents,
+tools, prompt templates and MCP servers are built in.
 
 [Getting started](#getting-started) ·
 [The language](#the-language) ·
 [Tools](#tools) ·
 [Agents](#agents) ·
 [Permissions](#permissions) ·
-[Roadmap](#roadmap) ·
-[History](#history) ·
-[License](#license)
+[Roadmap](#roadmap)
 
 ```python
 @tool
@@ -32,22 +26,15 @@ editor = agent(
     tools=[word_count],
 )
 
-draft = read("draft.md")
-
 # text= is added to the prompt as a <text>...</text> section
-editor("Rewrite the text in under 20 words.", text=draft)
+editor("Rewrite the text in under 20 words.", text=read("draft.md"))
 ```
 
 ## Getting started
 
-### Try it in your browser
-
 The [playground](https://agentlanguage.github.io/alang/) runs Alang in your
-browser, with lessons that walk through the language and a trace that shows
-what each agent does. It works offline with a demo model, or with your own
-API key.
-
-### Install and run
+browser, with lessons and a trace of what each agent does. It works offline
+with a demo model, or with your own API key.
 
 ```sh
 go install github.com/agentlanguage/alang/cmd/alang@latest   # or: make install
@@ -58,27 +45,15 @@ alang                            # start the REPL
 alang examples/agents            # run a program (every .al file in the folder)
 ```
 
-In the REPL, type `:help` for commands and `exit()` or Ctrl-D to leave.
-Ctrl-C stops whatever is running. `:trace on` shows every agent call, so you
-can see who called whom and with what (the playground has a Trace tab).
-
-Agents use Claude Opus 5 by default. Set `model` on an agent, or the
-`ALANG_MODEL` environment variable, to pick another. Three models are allowed:
-`claude-opus-5`, `gemini-4-hydrogen` and `gemini-4-neon`; asking for any other
-model is an error.
-
-### Editor support
-
-There is a syntax-highlighting extension for VS Code and editors based on
-it, such as Antigravity. See [editors/vscode](editors/vscode/README.md).
+In the REPL, `:help` lists commands and `:trace on` shows every agent call.
+Agents use `claude-opus-5` by default; set `model` on an agent, or
+`ALANG_MODEL`, to use `gemini-4-hydrogen` or `gemini-4-neon` instead.
+[editors/vscode](editors/vscode/README.md) has syntax highlighting for VS Code
+and Antigravity.
 
 ## The language
 
-This is a quick tour. See [SPEC.md](SPEC.md) for the full specification.
-
-### Basics
-
-If you know Python, you can read Alang. The differences that matter:
+A quick tour. See [SPEC.md](SPEC.md) for the full specification.
 
 ```python
 def classify(n):
@@ -97,8 +72,7 @@ def load(text):
 ```
 
 There is no `while`, `break` or class: use `for`, comprehensions and
-recursion. [examples/errors](examples/errors/main.al) shows retries and
-fallbacks.
+recursion.
 
 ### Templates
 
@@ -108,118 +82,50 @@ agent's context from data:
 ```python
 def support_instructions(customer):
     return f"""
-    You are a support agent for Acme. Be brief and friendly.
-
-    Customer: {customer.name}, {customer.plan} plan
+    You are a support agent for Acme. Customer: {customer.name}.
     {if customer.plan == "enterprise"}
-    They have a 4-hour SLA: offer a call if the issue isn't solved quickly.
+    They have a 4-hour SLA.
     {end}
-
-    {if customer.orders}
-    Recent orders:
     {for o in customer.orders}
     - #{o.id}: {o.item} ({o.status})
     {end}
-    {else}
-    They haven't ordered anything yet.
-    {end}
     """
 
-support = agent(instructions=support_instructions(ada))
-support("Where's my monitor?")
-```
-
-For an enterprise customer with two orders, the instructions come out as:
-
-```
-You are a support agent for Acme. Be brief and friendly.
-
-Customer: Ada, enterprise plan
-They have a 4-hour SLA: offer a call if the issue isn't solved quickly.
-
-Recent orders:
-- #1042: keyboard (shipped)
-- #1043: monitor (delayed)
+support = agent(instructions=lambda: support_instructions(lookup(customer_id)))
 ```
 
 Triple-quoted strings drop their common indentation, and lines that hold
-only a `{for}`, `{if}`, `{else}` or `{end}` tag disappear from the output.
-`instructions` can also be a function, which is called before every run, so
-the context stays current:
-`agent(instructions=lambda: support_instructions(lookup(customer_id)))`.
+only a tag disappear from the output. A function as `instructions` is called
+before every run, so the context stays current.
 
 ### Concurrency
-
-`spawn` starts work in the background and `await` collects the results:
 
 ```python
 summaries = await [spawn summarizer(d) for d in docs]
 
-job = spawn researcher("a deep question")
-# ... other work ...
-answer = await job
+jobs = {t: spawn explainer(f"Explain {t}.") for t in ["tides", "auroras"]}
+for topic, answer in as_completed(jobs):     # fastest first
+    print(f"{topic}: {answer}")
 ```
 
-`race` returns whichever task finishes first. If one task fails, the others
-are cancelled. Catch errors inside a task with `try`/`except` to keep going
-despite failures.
-
-`as_completed` returns a stream of results as they arrive. A `for` loop
-takes each result as soon as it is ready, instead of waiting for the
-slowest. With a dict of tasks, it yields `[key, result]` pairs:
-
-```python
-topics = ["tides", "rainbows", "auroras"]
-jobs = {t: spawn explainer(f"Explain {t} in one sentence.") for t in topics}
-
-for topic, answer in as_completed(jobs):
-    print(f"{topic}: {answer}")      # fastest first
-```
-
-A stream can be read only once. `list(stream)` waits for all of it.
+`spawn` starts work in the background and `await` collects it. `race`
+returns the first task to finish. If one task fails, the others are
+cancelled.
 
 ### Code structure
 
-```
-myapp/
-  main.al      # print(editor("Tighten this."))
-  agents.al    # editor = agent(instructions="...", tools=[word_count])
-  tools.al     # @tool  def word_count(text: str) -> int
-```
-
-A program is a folder. `alang myapp` (or
-`alang myapp/main.al`) runs every `.al` file in it as one unit, so a name
-defined in one file can be used in any other, whatever the file order, with
-no imports. Alang parses every file first, then runs top-level statements in
-dependency order. There are no namespaces, and subfolders are not loaded.
-
-A library is a folder of definitions that other programs share. `load`
-adds its names to the program:
-
-```
-textkit/       # tools.al and agents.al, as in myapp above
-blog/
-  main.al      # load("textkit")
-               # print(editor(read("draft.md")))
-```
-
-Run `alang blog` from the folder that holds both: `load` paths are
-relative to where you run `alang`, not to the file that calls it. See
-[SPEC.md](SPEC.md) §5.4.
+A program is a folder. `alang myapp` runs every `.al` file in it as one
+unit, in dependency order, so a name defined in one file can be used in any
+other with no imports. `load("textkit")` adds a shared library folder's
+names to the program. See [SPEC.md](SPEC.md) §5.4.
 
 ## Tools
 
-Any function can be a tool an agent can call. Mark it with `@tool`: the type
-hints and docstring become the schema the model sees, so it knows what the
-tool does and how to call it. The agent decides when to call its tools,
-runs them as often as it needs, and then answers:
+Any function can be a tool. With `@tool`, the type hints and docstring
+become the schema the model sees. The agent decides when to call its tools,
+and how often:
 
 ```python
-ORDERS = {
-    "A-1001": {"item": "desk lamp", "status": "shipped", "eta": "Dec 12"},
-    "A-1002": {"item": "office chair", "status": "processing", "eta": None},
-}
-
 @tool
 def lookup_order(order_id: str) -> dict:
     """Looks up an order by its ID.
@@ -229,49 +135,26 @@ def lookup_order(order_id: str) -> dict:
     """
     return get(ORDERS, order_id, {"error": f"no order {order_id}"})
 
-support = agent(
-    instructions="You answer questions about orders. Look them up; never guess.",
-    tools=[lookup_order],
-)
-
+support = agent(instructions="Look orders up; never guess.", tools=[lookup_order])
 support("Where is my order A-1001, and when will A-1002 arrive?")
 ```
 
-Here the agent calls `lookup_order` twice, once per order, and writes one
-answer from the results. Tool parameters can have default values.
-
-Tools can also come from `fs(".")` ([Files and shell](#files-and-shell)),
-`bash` (shell commands), `mcp(...)` ([MCP](#mcp)) and other agents
-([Delegation](#delegation)).
-
-### Files and shell
+Tools also come from files, the shell, MCP servers and other agents:
 
 ```python
-repo = fs(".")                       # read-only file tools, kept inside "."
-repo.grep("TODO")
-
-fixer = agent(tools=[fs(".", write=True), bash])
+fixer = agent(tools=[fs(".", write=True), bash])     # fs stays inside "."
+archivist = agent(tools=[mcp(command="npx", args=["-y", "@modelcontextprotocol/server-memory"])])
 ```
 
-`fs` gives an agent tools to read, search and (with `write=True`) edit files,
-without letting it reach outside the folder you choose. `bash` runs shell
-commands with no such limits. Both ask before making changes (see
-[Permissions](#permissions)).
-
-### MCP
-
-```python
-memory = mcp(command="npx", args=["-y", "@modelcontextprotocol/server-memory"])
-
-archivist = agent(tools=[memory])
-```
-
-Remote servers work too: set `url` instead of `command`.
+`bash` has no folder limit, so edits and shell commands ask first (see
+[Permissions](#permissions)). Remote MCP servers take `url` instead of
+`command`.
 
 ## Agents
 
 Agents, swarms and functions are all values that take a prompt and return
-text, so they plug into each other freely.
+text, so they plug into each other freely. An agent takes its name from the
+variable it is assigned to.
 
 ```python
 researcher = agent(
@@ -282,178 +165,61 @@ researcher = agent(
 )
 ```
 
-An agent is a value built from its settings. Pass them as keyword
-arguments, or as a dict, which makes it easy to share settings:
-`agent(base | {"instructions": "..."})`. An agent takes its name from the variable
-it is assigned to.
-
-* `researcher("question")` runs a task and returns the answer. Each call
-  starts fresh.
+* `researcher("question")` runs a task. Each call starts fresh.
 * `researcher.chat("...")` keeps the conversation going between calls.
-* `researcher.copy(model="gemini-4-neon")` makes a copy with some settings changed.
+* `researcher.copy(model="gemini-4-neon")` changes some settings.
+* Settings can also be a dict: `agent(base | {"instructions": "..."})`.
 
-### Swarms
-
-Swarms combine agents. Pick a `mode`:
+### Swarms and delegation
 
 ```python
-# each output feeds the next agent
-swarm(agents=[drafter, reviewer], mode="pipeline")
+# each output feeds the next member; a plain function can be a step
+swarm(agents=[drafter, fix], mode="pipeline")
 
 # all run at once on the same input, and judge merges the results
-reviews = swarm(agents=[security, style, perf], mode="parallel", combine=judge)
+swarm(agents=[security, style, perf], mode="parallel", combine=judge)
+
+# a lead splits the task into subtasks, run two at a time, then combined
+swarm(agents=[researcher], mode="distribute", lead=planner,
+      max_concurrency=2, combine=writer)
+
+# agents as tools: the editor decides who to call and when
+agent(instructions="Plan, delegate, check.", tools=[researcher, writer])
 ```
 
-A `distribute` swarm splits the input into subtasks and runs them in
-parallel; see [Plan, fan out, combine](#plan-fan-out-combine).
+A swarm can be a member of another swarm, or a tool of an agent.
 
-### Delegation
+### Patterns
 
-Give an agent other agents as tools, and it decides who to call and when.
-With `researcher` from above:
-
-```python
-writer = agent(
-    description="Turns notes into clear prose.",
-)
-
-editor_in_chief = agent(
-    instructions="Plan the piece, delegate the research and writing, check the result.",
-    tools=[researcher, writer],
-)
-
-editor_in_chief("A short explainer on how lithium batteries are recycled.")
-```
-
-### A review board built from data
-
-Agents are values, so a comprehension can build a panel. A `parallel` swarm
-runs them at once, and a moderator merges the critiques:
-
-```python
-def critic_for(role):
-    return agent(
-        name=role,
-        instructions=f"You are a {role}. Critique the proposal in three bullets.",
-    )
-
-roles = ["skeptical_cfo", "security_engineer", "first_time_user"]
-moderator = agent(
-    instructions="Merge the critiques into a prioritized list.",
-)
-
-panel = swarm(
-    agents=[critic_for(r) for r in roles],
-    mode="parallel",
-    combine=moderator,
-)
-
-panel(read("proposal.md"))
-```
-
-### Swarms inside swarms
-
-A swarm can be a member of another swarm, and a plain function can be a
-step. Using `reviews` from [Swarms](#swarms):
-
-```python
-def fix(draft):
-    return fixer(
-        "Apply the review.",
-        draft=draft,
-        review=reviews(draft),
-    )
-
-ship = swarm(agents=[drafter, fix], mode="pipeline")
-
-ship("Add rate limiting to the login endpoint.")
-```
-
-### Map, then reduce
-
-Fan out over documents four at a time, then pipe the summaries into one
-agent:
-
-```python
-digest = (
-    docs
-    |> pmap(summarizer, limit=4)
-    |> join("\n\n")
-    |> analyst
-)
-```
-
-### Refine until approved
-
-Recursion gives you a critique loop with a budget:
+Refine until a critic approves, with a budget:
 
 ```python
 def refine(draft, rounds=3):
-    verdict = critic(
-        "Reply APPROVED, or list what to fix.",
-        draft=draft,
-    )
+    verdict = critic("Reply APPROVED, or list what to fix.", draft=draft)
     if "APPROVED" in verdict or rounds == 0:
         return draft
-
-    revised = writer(
-        "Revise the draft.",
-        draft=draft,
-        feedback=verdict,
-    )
-    return refine(revised, rounds - 1)
-
-refine(writer("Write a launch announcement for Alang."))
+    return refine(writer("Revise.", draft=draft, feedback=verdict), rounds - 1)
 ```
 
-### Hedge across providers
-
-Ask two models and keep whichever answers first, with a fallback if both
-fail:
+Map, then reduce, four at a time:
 
 ```python
-q = "Summarize this incident report."
-claude = spawn analyst(q)
-gemini = spawn analyst.copy(model="gemini-4-neon")(q)
+digest = docs |> pmap(summarizer, limit=4) |> join("\n\n") |> analyst
+```
 
+Ask two models and keep whichever answers first:
+
+```python
 try:
-    print(race(claude, gemini))
+    print(race(spawn analyst(q), spawn analyst.copy(model="gemini-4-neon")(q)))
 except e:
     print("both models failed:", e)
 ```
 
-### Plan, fan out, combine
-
-A `distribute` swarm has a lead agent split the task into subtasks, runs
-them on its members in parallel, and has a `combine` agent merge the
-results:
-
-```python
-planner = agent(
-    instructions="Split the question into one subtask per country.",
-)
-
-team = swarm(
-    mode="distribute",
-    lead=planner,
-    agents=[researcher],
-    max_agents=5,
-    max_concurrency=2,
-    combine=writer,
-)
-
-team("Compare the energy policies of France, Germany and Japan.")
-```
-
-Without a `lead`, a default planner splits the task.
-
 ## Permissions
 
-By default, an agent asks for your approval before doing anything that changes
-something outside the program. Reading files and calling your own tools run
-freely. Writing or editing files, running shell commands, and calling MCP
-tools that are not marked read-only will pause and ask you in the terminal.
-When `fixer` from [Files and shell](#files-and-shell) tries to run the tests:
+Reading files and calling your own tools run freely. Writing files, running
+shell commands, and calling MCP tools not marked read-only ask first:
 
 ```
 fixer wants to use bash (edit):
@@ -461,146 +227,66 @@ fixer wants to use bash (edit):
 Allow? [y]es, [n]o, [a]lways for bash:
 ```
 
-Reply yes or no for that single request, or choose always to allow that tool
-for the rest of the session. If you deny a request, the tool does not run and
-the agent is told it was denied, so it can try something else. When there is
-no terminal available (such as in CI, or with piped input), requests are denied
-automatically.
+A denied call doesn't run, and the agent is told so it can adapt. With no
+terminal (CI, piped input), requests are denied. Mark your own tools with
+`@tool(effect="edit")` to make them ask too. `permissions="bypass"` turns
+asking off, but only when the person running Alang passes `--allow-bypass`.
 
-### Effects
-
-Every tool is labeled by whether it can make changes:
-
-| Effect | Applies to |
-|---|---|
-| None | Your own tools by default, and agents used as tools |
-| Read | File reads and searches, and MCP tools marked read-only |
-| Edit | File writes and edits, shell commands, other MCP tools, and custom tools you mark as edits |
-
-Mark any of your own tools with `@tool(effect="edit")` if you want agents to
-ask before calling it too.
-
-### Bypassing approval
-
-An agent can turn approval prompts off with `permissions="bypass"`, but only
-when you start Alang with `--allow-bypass`. That way a program written by a
-coding agent cannot switch approval off by itself. The person running it
-decides.
-
-### Custom approvers
-
-Instead of the built-in terminal prompt, you can give an agent your own
-approval function. It receives the pending request (a unique ID, the agent
-name, the tool name, its effect, and its inputs) and returns true to allow the
-call or false to deny it.
-
-Because approvers are ordinary functions, one agent can screen requests and
+An approver is an ordinary function, so an agent can screen requests and
 only interrupt a person when something looks risky:
 
 ```python
-guard = agent(
-    instructions="You review shell commands. Reply SAFE or UNSAFE and nothing else.",
-)
+guard = agent(instructions="Reply SAFE or UNSAFE for this shell command.")
 
 def screened(req):
-    verdict = guard(req.input.command)
-    if "UNSAFE" not in verdict:
+    if "UNSAFE" not in guard(req.input.command):
         return True
-    return input(f"guard flagged {repr(req.input.command)}. Run anyway? [y/N] ") == "y"
+    return input(f"guard flagged {repr(req.input.command)}. Run? [y/N] ") == "y"
 
 ops = agent(tools=[bash], approver=screened)
 ```
 
-Every decision shows up in the trace, so you can see what was allowed and what
-was denied. See [SPEC.md](SPEC.md) §10.4 for details.
+Every decision shows up in the trace. See [SPEC.md](SPEC.md) §10.4.
 
 ## What you can and can't build today
 
-### You can build
+You can build tool-using assistants, coding agents that run tests and fix
+failures, teams of agents (pipelines, parallel reviewers, planners,
+delegation), agents that check their own work and retry or switch models,
+parallel batch jobs with limits and timeouts, agents that ask a person or a
+guard agent before acting, chats, shared libraries, and programs that mix
+Claude and Gemini.
 
-* Assistants that use tools: your own functions, files in a folder you
-  choose, shell commands, and MCP servers.
-* Coding agents that read a code base, write docs, run tests and report
-  what failed.
-* Teams of agents: a lead that hands work to helpers, reviewers that run at
-  the same time, step-by-step pipelines, and planners that split a big task
-  into smaller ones.
-* Agents that check their own work: they revise until a critic approves,
-  retry when a call fails, switch to another model, or ask again when the
-  answer is not valid JSON.
-* Batch jobs that process many documents in parallel, with limits and
-  timeouts.
-* Chats that remember earlier messages while the program runs, and scripts
-  that stop and ask a person for input.
-* Programs that use Claude and Gemini together.
+You can't build yet:
 
-### You can't build yet
-
-* Agents that call web APIs directly. There is no HTTP client yet. Use an
-  MCP server or a shell command instead.
-* Long-term memory. Chat history is lost when the program exits. You can
-  save it to files or an MCP server yourself. There are no embeddings or
-  vector search.
-* Agents that work with images, audio or PDFs. Everything is text.
-* Streaming or real-time agents. You get the answer when the agent is
-  done, not word by word.
-* Guaranteed structured output. You can ask for JSON and parse it, but the
-  model is not forced to follow a schema.
+* Direct web API calls. There is no HTTP client; use MCP or `bash`.
+* Safe unattended shell access. `bash` is not sandboxed.
+* Jobs that survive a restart. Runs can't be resumed.
+* Long-term memory. Chat history is lost on exit; no vector search.
+* Images, audio or PDFs. Everything is text.
+* Streaming answers, or guaranteed structured output.
 
 ## Roadmap
 
-### Runtime and I/O
-
-* **Workspace directory.** A setting (a flag or `ALANG_WORKSPACE`) for the
-  folder a program works in. `fs`, `bash`, `read`, `write` and `load` would
-  resolve paths against it instead of the current directory.
-* **Custom storage.** Let `fs` and `read`/`write` run on other backends, such
-  as memory, a database or cloud storage, behind one interface, so agents
-  can work on files that aren't on local disk.
-* **HTTP client.** A builtin for HTTP requests (`http.get`, `http.post`, …)
-  that returns status, headers and body, and can be given to agents as a
-  tool, with an allowlist of hosts it may reach.
-
-### Security and permissions
-
-* **Sandboxed file system.** Enforce the `fs` boundary in the operating
-  system (a container, a chroot or a mount namespace) rather than only by
-  checking paths, and add limits on file size and count.
-* **Sandboxed bash.** Run `bash` in an isolated environment with no network
-  by default, a read-only view of the workspace, and limits on CPU, memory
-  and time, so it is safe to give to any agent.
-* **Policy management.** One place to declare what a program and its agents
-  may do: which tools, models, files, hosts and commands are allowed, with
-  spending and rate limits, and which actions need a human to approve them.
-  The runtime would enforce the policy and log every decision.
-* **More human in the loop.** Agents already ask before risky tool calls
-  (see [Permissions](#permissions)). Still to do: an `ask_human` tool an
-  agent can call when it needs a clarification or a decision, letting a
-  person edit a call's input before allowing it, allow and deny rules (such
-  as `bash(go test *)`), a policy file that only the person running the
-  program controls, and Allow/Deny buttons in the playground.
-
-### Observability and durability
-
-* **Run log.** A flag (`--log run.jsonl`) that writes every agent run,
-  prompt, answer, tool call and error to a JSONL file, with timings.
-* **Suspend and resume.** Record every effect (model calls, tools, MCP,
-  `bash`, `read`, `write`, `input`, `now`) and its result in the run log.
-  `--resume run.jsonl` reruns the program and returns logged results
-  instead of repeating them, then continues live where the log ends. Ctrl-C
-  or a `suspend()` builtin stops a run so it can be resumed later, and
-  `input()` with no terminal could suspend until someone answers. Spawned
-  tasks need log keys that don't depend on timing, and a resume should notice
-  when the code has changed since the log was written.
+* **Workspace directory** that `fs`, `bash`, `read`, `write` and `load`
+  resolve paths against.
+* **Custom storage** backends for `fs`, `read` and `write`.
+* **HTTP client** with an allowlist of hosts, usable as a tool.
+* **Sandboxed `fs` and `bash`**, enforced by the operating system, with
+  resource limits.
+* **Policy management**: one place to declare allowed tools, models, files,
+  hosts, commands, spending limits and required approvals.
+* **More human in the loop**: an `ask_human` tool, editing a call before
+  allowing it, allow and deny rules, and approvals in the playground.
+* **Run log and resume**: record every effect to a JSONL log, and
+  `--resume` a run from it.
 
 ## History
 
-Alang started as a tool for teaching new programmers the basics of agentic
-applications, such as agents, tools, prompts, and how agents work together.
-Along the way, a second goal emerged, which was improving the security of
-agentic systems with a minimal runtime that is easy to audit and trace.
-
-Alang is named after Alan Turing.
+Alang started as a tool for teaching the basics of agentic applications.
+A second goal emerged along the way: improving the security of agentic
+systems with a minimal runtime that is easy to audit and trace. It is named
+after Alan Turing.
 
 ## License
 
