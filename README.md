@@ -280,7 +280,14 @@ memory = mcp(command="npx", args=["-y", "@modelcontextprotocol/server-memory"])
 archivist = agent(tools=[memory])
 ```
 
-Remote servers work too: set `url` instead of `command`.
+Remote servers work too: set `url` instead of `command`. Add `oauth=True` for
+servers that need an OAuth login: alang opens the login page in your browser
+and saves the token, so later runs log in again only when the token can no
+longer be refreshed.
+
+```python
+tracker = mcp(url="https://example.com/mcp", oauth=True)
+```
 
 ## Agents
 
