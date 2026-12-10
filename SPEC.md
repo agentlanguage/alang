@@ -921,6 +921,7 @@ memory = mcp(
     env={"KEY": "value"},            # added to the inherited environment
     # url="https://host/mcp",        # ... or streamable HTTP
     # headers={"Authorization": "Bearer ..."},
+    # oauth=True,                    # log in with OAuth (url only)
     description="...",
 )
 ```
@@ -933,6 +934,25 @@ tools, plus a `close()` method.
 * A tool's text content is returned as a string. Non-text content is
   summarized. An error result raises an error.
 * All connections are closed when the interpreter closes.
+
+`oauth=True` (with `url`) logs in with OAuth when the server answers 401:
+alang discovers the authorization server, registers itself (dynamic client
+registration), opens the login page in a browser (and prints its URL), and
+receives the code on `http://localhost:3142/callback`. `oauth` can instead be
+a dict with:
+
+* `redirect_uri`: where the browser is sent back. A loopback URI is received
+  by a local listener; for any other URI alang asks for the URL the browser
+  ended up on to be pasted.
+* `client_name`: the name sent at registration (default `"alang"`).
+* `client_id`, `client_secret`: an app registered with the authorization
+  server beforehand, for servers that do not support dynamic registration
+  (GitHub, for one). The app's callback URL must match `redirect_uri`. The
+  secret is not saved; it is read from these settings each run.
+
+The token is saved, mode 0600, under the user config directory in
+`alang/mcp-tokens/`, in a file named after the server's host and path, and
+refreshed when it expires. Delete the file to log in again.
 
 ### 12.3 fs
 

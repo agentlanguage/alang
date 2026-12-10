@@ -57,6 +57,7 @@ func (in *Interp) connectMCP(ctx context.Context, kw *Dict) (*MCPServer, error) 
 	var args []string
 	var env []string
 	headers := map[string]string{}
+	var oauth *mcpOAuth
 	for _, k := range kw.keys {
 		v := kw.m[k]
 		var err error
@@ -92,6 +93,8 @@ func (in *Interp) connectMCP(ctx context.Context, kw *Dict) (*MCPServer, error) 
 			for _, hk := range d.keys {
 				headers[hk] = Str(d.m[hk])
 			}
+		case "oauth":
+			oauth, err = parseOAuth(v)
 		case "description":
 		default:
 			return nil, fmt.Errorf("mcp: unknown field %q", k)
@@ -105,6 +108,8 @@ func (in *Interp) connectMCP(ctx context.Context, kw *Dict) (*MCPServer, error) 
 	switch {
 	case command != "" && url != "":
 		return nil, fmt.Errorf("mcp %s: use either command or url, not both", name)
+	case command != "" && oauth != nil:
+		return nil, fmt.Errorf("mcp %s: oauth needs url, not command", name)
 	case command != "":
 		cmd := exec.Command(command, args...)
 		cmd.Env = append(os.Environ(), env...)
@@ -114,6 +119,13 @@ func (in *Interp) connectMCP(ctx context.Context, kw *Dict) (*MCPServer, error) 
 		t := &mcp.StreamableClientTransport{Endpoint: url}
 		if len(headers) > 0 {
 			t.HTTPClient = headerClient(headers)
+		}
+		if oauth != nil {
+			h, err := newOAuthHandler(url, oauth, in.Err)
+			if err != nil {
+				return nil, fmt.Errorf("mcp %s: %w", name, err)
+			}
+			t.OAuthHandler = h
 		}
 		transport = t
 	default:

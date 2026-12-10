@@ -280,7 +280,26 @@ memory = mcp(command="npx", args=["-y", "@modelcontextprotocol/server-memory"])
 archivist = agent(tools=[memory])
 ```
 
-Remote servers work too: set `url` instead of `command`.
+Remote servers work too: set `url` instead of `command`. Add `oauth=True` for
+servers that need an OAuth login: alang opens the login page in your browser
+and saves the token, so later runs log in again only when the token can no
+longer be refreshed.
+
+```python
+tracker = mcp(url="https://example.com/mcp", oauth=True)
+```
+
+Some servers, such as GitHub's, don't let alang register itself. For those,
+register an OAuth app yourself (on GitHub: Settings → Developer settings →
+OAuth Apps), with the callback URL `http://localhost:3142/callback`, and pass
+its client ID and secret:
+
+```python
+gh = mcp(
+    url="https://api.githubcopilot.com/mcp/",
+    oauth={"client_id": "Ov23li...", "client_secret": env("GH_CLIENT_SECRET")},
+)
+```
 
 ## Agents
 
