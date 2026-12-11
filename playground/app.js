@@ -861,7 +861,7 @@ async function start() {
     $("loading").classList.add("gone");
   } catch (err) {
     $("loading-detail").textContent =
-      location.protocol === "file:" ? "Open this page through a web server, for example: make playground-serve" : String(err);
+      location.protocol === "file:" ? "Open this page through a web server, for example: make playground" : String(err);
   }
 }
 

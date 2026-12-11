@@ -14,7 +14,7 @@
 
 // Runs every lesson through the WebAssembly interpreter with the offline
 // demo model and fails if any of them errors. Usage: node test.mjs
-// (after `make playground`). Go's HTTP client needs the browser's fetch,
+// (after `make playground-build`). Go's HTTP client needs the browser's fetch,
 // so real models can't be tested here.
 
 import { readFile } from "node:fs/promises";

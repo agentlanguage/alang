@@ -39,7 +39,7 @@ func main() {
 	flag.Parse()
 
 	if _, err := os.Stat(*dir + "/alang.wasm"); err != nil {
-		log.Fatalf("%s/alang.wasm not found; run make playground first", *dir)
+		log.Fatalf("%s/alang.wasm not found; run make playground-build first", *dir)
 	}
 	mux := http.NewServeMux()
 	files := http.FileServer(http.Dir(*dir))
